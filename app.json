@@ -1,25 +1,78 @@
 {
   "expo": {
     "name": "Bilek",
-    "slug": "Bilek",
+    "slug": "bilek",
+    "scheme": "bilek",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
-    "userInterfaceStyle": "light",
+    "userInterfaceStyle": "dark",
+    "backgroundColor": "#000000",
     "ios": {
-      "supportsTablet": true
+      "bundleIdentifier": "com.abra.bilek",
+      "supportsTablet": true,
+      "infoPlist": {
+        "NSCameraUsageDescription": "Saat fotoğraflarını çekmek için kamera erişimi gereklidir.",
+        "NSPhotoLibraryUsageDescription": "Koleksiyonuna saat fotoğrafı eklemek için galeri erişimi gereklidir."
+      }
     },
     "android": {
+      "package": "com.abra.bilek",
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
+        "backgroundColor": "#000000",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": false,
+      "permissions": [
+        "android.permission.RECORD_AUDIO"
+      ]
     },
     "web": {
       "favicon": "./assets/favicon.png"
-    }
+    },
+    "plugins": [
+      "expo-image",
+      "expo-sharing",
+      "expo-localization",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Koleksiyonuna saat fotoğrafı eklemek için galeri erişimi gereklidir.",
+          "cameraPermission": "Saat fotoğraflarını çekmek için kamera erişimi gereklidir."
+        }
+      ],
+      "expo-notifications",
+      "expo-web-browser",
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#000000",
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 180
+        }
+      ],
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "enableMinifyInReleaseBuilds": true,
+            "enableShrinkResourcesInReleaseBuilds": true,
+            "useLegacyPackaging": true,
+            "buildArchs": [
+              "arm64-v8a"
+            ]
+          }
+        }
+      ],
+      "@react-native-google-signin/google-signin"
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "74fb211d-f9d6-4b61-8d56-298c07319b5f"
+      }
+    },
+    "owner": "slawarth"
   }
 }

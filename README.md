@@ -1,0 +1,74 @@
+# Bilek
+
+**Bilek**, saat koleksiyonunuzu yönetebileceğiniz ve günlük bilek geçmişinizi (*wrist check*) tek dokunuşla kaydedebileceğiniz bir **Expo / React Native** mobil uygulamasıdır.
+
+> **Geliştirici:** Abra
+
+---
+
+## Özellikler
+
+- **Tek Dokunuşla Bilek Kaydı:** Bugün bileğinizde hangi saatin olduğunu anında kaydedin, ikinci bir saat ekleyin veya geçmiş günlere geriye dönük kayıt girin.
+- **Geniş Yerel Saat Kataloğu:** 468 markadan 51.829 saat ve referans numarasını çevrimdışı arayarak koleksiyonunuza hızlıca ekleyin.
+- **Detaylı Saat Yönetimi:**
+  - 12 saat türü / stili (*Günlük, Spor, Dalgıç, Klasik, Dijital, Pilot, Kronograf, GMT, Resmi / Dress, Arazi / Field, Lüks Spor, Akıllı*)
+  - Çoklu seçilebilir 12 komplikasyon (*Tarih, Gün-Tarih, Kronograf, GMT, Ay Fazı, Güç Rezervi, Takimetre, Küçük Saniye, Dünya Saati, Alarm, Yıllık Takvim, Tourbillon*)
+  - Opsiyonel kadran rengi (hazır palet, özel Hex kodu veya *"Renk Belirtmek İstemiyorum"* seçeneği)
+  - Takma ad, referans numarası, kamera/galeriden çoklu fotoğraf yükleme ve varsayılan kapak fotoğrafı seçimi
+- **İstatistikler & Kronik (Wrapped):**
+  - Seri (*streak*) takibi, yılın bilek ısı haritası (*heatmap*), en çok ve en az takılan saatler
+  - Ay sonu ve yıl sonunda açılan hikâye tarzı **Kronik** özeti ve paylaşılabilir özet kartı
+- **8 Saat Kadranı Teması:** OLED Koyu, Zümrüt, Gece Mavisi, Espresso, Buz Mavisi, Taktik, Vintage Krem ve Açık tema seçenekleri.
+- **Günlük Hatırlatıcılar:** Hazır saatler veya özel saat seçimi ile yerel bildirim desteği.
+- **Çoklu Dil & Kimlik Doğrulama:** Türkçe / İngilizce dil desteği; Supabase üzerinden E-posta, Google ve Misafir girişi.
+
+---
+
+## Teknolojiler
+
+- **Çatı:** Expo SDK 58 (`~58.1.4`), React Native `0.88.2`, React `19.3.0`, TypeScript
+- **Navigasyon:** React Navigation (Bottom Tabs & Native Stack)
+- **Backend & Auth:** Supabase (`@supabase/supabase-js`)
+- **Çoklu Dil:** `i18next` & `react-i18next`
+- **Arayüz & İkonlar:** `lucide-react-native`, `expo-image`, `react-native-svg`, `react-native-view-shot`
+
+---
+
+## Kurulum
+
+### 1. Bağımlılıkları Yükleyin
+
+```bash
+npm install
+```
+
+### 2. Ortam Değişkenlerini Ayarlayın
+
+`.env.example` dosyasını kopyalayıp `.env.local` adıyla oluşturun ve kendi Supabase proje bilgilerinizi girin:
+
+```bash
+cp .env.example .env.local
+```
+
+```env
+EXPO_PUBLIC_SUPABASE_URL=https://PROJE_ID.supabase.co
+EXPO_PUBLIC_SUPABASE_ANON_KEY=SUPABASE_PUBLISHABLE_OR_ANON_KEY
+```
+
+### 3. Supabase Veritabanı Şemasını Çalıştırın
+
+Supabase projenizde **SQL Editor**'ü açıp [`supabase/schema.sql`](supabase/schema.sql) dosyasının içeriğini çalıştırın.
+
+### 4. Uygulamayı Başlatın
+
+```bash
+npx expo start
+```
+
+---
+
+## Android APK Derleme (EAS)
+
+```bash
+npx eas-cli@latest build -p android --profile preview
+```
