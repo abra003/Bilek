@@ -1,23 +1,73 @@
-import React from 'react';
-import { StyleSheet, View } from 'react-native';
+import React, { useEffect, useRef } from 'react';
+import { Animated, Easing, StyleSheet, View } from 'react-native';
 import { colors, spacing } from '../../constants/theme';
 
 interface StoryProgressBarProps {
   total: number;
   currentIndex: number;
+  durationMs?: number;
+  paused?: boolean;
+  onComplete?: () => void;
 }
 
 export function StoryProgressBar({
   total,
   currentIndex,
+  durationMs = 7000,
+  paused = false,
+  onComplete,
 }: StoryProgressBarProps) {
+  const progressAnim = useRef(new Animated.Value(0)).current;
+  const onCompleteRef = useRef(onComplete);
+  onCompleteRef.current = onComplete;
+
+  useEffect(() => {
+    if (total <= 1) {
+      progressAnim.setValue(1);
+      return;
+    }
+
+    progressAnim.setValue(0);
+    if (paused) return;
+
+    const anim = Animated.timing(progressAnim, {
+      toValue: 1,
+      duration: durationMs,
+      easing: Easing.linear,
+      useNativeDriver: false,
+    });
+
+    anim.start(({ finished }) => {
+      if (finished) {
+        onCompleteRef.current?.();
+      }
+    });
+
+    return () => {
+      anim.stop();
+    };
+  }, [currentIndex, total, durationMs, paused, progressAnim]);
+
+  const activeWidth = progressAnim.interpolate({
+    inputRange: [0, 1],
+    outputRange: ['0%', '100%'],
+  });
+
   return (
     <View style={styles.row}>
       {Array.from({ length: total }).map((_, idx) => {
-        const filled = idx <= currentIndex;
+        const isPast = idx < currentIndex;
+        const isActive = idx === currentIndex;
+
         return (
           <View key={idx} style={styles.track}>
-            <View style={[styles.fill, filled && styles.fillActive]} />
+            {isPast ? (
+              <View style={[styles.fill, styles.fillFull]} />
+            ) : isActive ? (
+              <Animated.View style={[styles.fill, { width: activeWidth }]} />
+            ) : (
+              <View style={styles.fill} />
+            )}
           </View>
         );
       })}
@@ -44,7 +94,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.accent,
     borderRadius: 2,
   },
-  fillActive: {
+  fillFull: {
     width: '100%',
   },
 });

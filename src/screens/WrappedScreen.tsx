@@ -2,7 +2,7 @@ import * as Haptics from 'expo-haptics';
 import { LinearGradient } from 'expo-linear-gradient';
 import * as Sharing from 'expo-sharing';
 import { Flame, Share2, Watch as WatchIcon, X } from 'lucide-react-native';
-import React, { useRef, useState } from 'react';
+import React, { useCallback, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   ActivityIndicator,
@@ -20,9 +20,10 @@ import { colors, radii, spacing } from '../constants/theme';
 import { STYLE_TAG_I18N_KEY } from '../constants/watches';
 import { useErrorModal } from '../contexts/ErrorContext';
 import { useWrappedStats } from '../hooks/useWrappedStats';
-import type { StatsFilter, Watch, WristLog } from '../types';
+import type { StatsFilter, Watch, WrappedFilter, WristLog } from '../types';
 
 const TOTAL_SLIDES = 6;
+const STORY_DURATION_MS = 7000;
 
 const SLIDE_GRADIENTS: readonly (readonly [string, string, string])[] = [
   ['#2A220F', '#141418', '#0D0D0F'],
@@ -37,6 +38,7 @@ interface WrappedScreenProps {
   watches: Watch[];
   logs: WristLog[];
   filter: StatsFilter;
+  isWeekly?: boolean;
   onClose: () => void;
 }
 
@@ -44,28 +46,39 @@ export function WrappedScreen({
   watches,
   logs,
   filter,
+  isWeekly = false,
   onClose,
 }: WrappedScreenProps) {
   const { t } = useTranslation();
   const { showError } = useErrorModal();
-  const stats = useWrappedStats(watches, logs, filter);
+  const effectiveFilter: WrappedFilter = isWeekly ? 'week' : filter;
+  const stats = useWrappedStats(watches, logs, effectiveFilter);
   const [slideIndex, setSlideIndex] = useState(0);
   const [sharing, setSharing] = useState(false);
   const shotRef = useRef<ViewShotRef | null>(null);
+  const totalSlides = isWeekly ? 1 : TOTAL_SLIDES;
 
-  const goPrev = () => {
-    if (slideIndex > 0) {
-      void Haptics.selectionAsync();
-      setSlideIndex((prev) => prev - 1);
-    }
-  };
+  const goPrev = useCallback(() => {
+    if (isWeekly) return;
+    setSlideIndex((prev) => {
+      if (prev > 0) {
+        void Haptics.selectionAsync();
+        return prev - 1;
+      }
+      return prev;
+    });
+  }, [isWeekly]);
 
-  const goNext = () => {
-    if (slideIndex < TOTAL_SLIDES - 1) {
-      void Haptics.selectionAsync();
-      setSlideIndex((prev) => prev + 1);
-    }
-  };
+  const goNext = useCallback(() => {
+    if (isWeekly) return;
+    setSlideIndex((prev) => {
+      if (prev < TOTAL_SLIDES - 1) {
+        void Haptics.selectionAsync();
+        return prev + 1;
+      }
+      return prev;
+    });
+  }, [isWeekly]);
 
   const handleShare = async () => {
     if (!shotRef.current || sharing) return;
@@ -103,6 +116,40 @@ export function WrappedScreen({
   );
 
   const renderSlide = () => {
+    if (isWeekly) {
+      return (
+        <View style={styles.slideBody}>
+          <Text style={styles.badge}>{t('wrapped.weeklyBadge')}</Text>
+          <ViewShot
+            ref={shotRef}
+            options={{ format: 'png', quality: 0.95 }}
+            style={styles.shareCaptureWrap}
+          >
+            <ShareableSummaryCard stats={stats} />
+          </ViewShot>
+          <Pressable
+            onPress={() => void handleShare()}
+            disabled={sharing}
+            style={({ pressed }) => [
+              styles.shareButton,
+              (pressed || sharing) && styles.pressed,
+            ]}
+          >
+            {sharing ? (
+              <ActivityIndicator color={colors.black} />
+            ) : (
+              <>
+                <Share2 color={colors.black} size={18} strokeWidth={2.5} />
+                <Text style={styles.shareButtonText}>
+                  {t('wrapped.shareButton')}
+                </Text>
+              </>
+            )}
+          </Pressable>
+        </View>
+      );
+    }
+
     switch (slideIndex) {
       case 0:
         return (
@@ -293,13 +340,23 @@ export function WrappedScreen({
 
   return (
     <LinearGradient
-      colors={SLIDE_GRADIENTS[slideIndex] ?? SLIDE_GRADIENTS[0]}
+      colors={
+        isWeekly
+          ? SLIDE_GRADIENTS[SLIDE_GRADIENTS.length - 1]
+          : (SLIDE_GRADIENTS[slideIndex] ?? SLIDE_GRADIENTS[0])
+      }
       style={styles.root}
     >
       <SafeAreaView style={styles.safeArea}>
         {/* Üst ilerleme çubuğu & kapatma */}
         <View style={styles.topSection}>
-          <StoryProgressBar total={TOTAL_SLIDES} currentIndex={slideIndex} />
+          <StoryProgressBar
+            total={totalSlides}
+            currentIndex={slideIndex}
+            durationMs={STORY_DURATION_MS}
+            paused={sharing}
+            onComplete={goNext}
+          />
           <View style={styles.headerRow}>
             <Text style={styles.headerLabel}>{stats.periodLabel}</Text>
             <Pressable
@@ -333,9 +390,11 @@ export function WrappedScreen({
         </View>
 
         {/* Alt ipucu */}
-        <Text style={styles.footerHint}>
-          {slideIndex + 1} / {TOTAL_SLIDES} • {t('wrapped.tapHint')}
-        </Text>
+        {!isWeekly ? (
+          <Text style={styles.footerHint}>
+            {slideIndex + 1} / {TOTAL_SLIDES} • {t('wrapped.tapHint')}
+          </Text>
+        ) : null}
       </SafeAreaView>
     </LinearGradient>
   );

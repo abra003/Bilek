@@ -18,11 +18,13 @@ import { getCurrentLanguage } from '../i18n';
 import { useAuth } from '../hooks/useAuth';
 import { useWatches } from '../hooks/useWatches';
 import { useWristLogs } from '../hooks/useWristLogs';
+import { reportAnonymousWatchWear } from '../lib/analyticsConsent';
 import {
   disableDailyReminder,
   scheduleDailyReminder,
   type ReminderSettings,
 } from '../lib/notifications';
+import { toLocalDateString } from '../utils/date';
 import { AuthScreen } from '../screens/AuthScreen';
 import { CollectionScreen } from '../screens/CollectionScreen';
 import { HomeScreen } from '../screens/HomeScreen';
@@ -83,6 +85,7 @@ export function RootNavigator({
   const watchesState = useWatches(userId);
   const logsState = useWristLogs(userId);
   const [statsFilter, setStatsFilter] = useState<StatsFilter>('month');
+  const [wrappedWeekly, setWrappedWeekly] = useState(false);
 
   const refreshAll = useCallback(async () => {
     await Promise.all([watchesState.refresh(), logsState.refresh()]);
@@ -112,9 +115,19 @@ export function RootNavigator({
 
   const handleLogWatch = useCallback(
     async (watchId: string, loggedDate?: string) => {
+      const targetDate = loggedDate ?? toLocalDateString();
+      const alreadyLogged = logsState.logs.some(
+        (l) => l.watch_id === watchId && l.logged_date === targetDate
+      );
       await logsState.logWatch(watchId, loggedDate);
+      if (!alreadyLogged) {
+        const watch = watchesState.watches.find((w) => w.id === watchId);
+        if (watch) {
+          void reportAnonymousWatchWear(watch);
+        }
+      }
     },
-    [logsState]
+    [logsState, watchesState.watches]
   );
 
   const handleToggleReminder = useCallback(
@@ -318,7 +331,14 @@ export function RootNavigator({
                       logs={logsState.logs}
                       filter={statsFilter}
                       onFilterChange={setStatsFilter}
-                      onOpenWrapped={() => stackNav.navigate('Wrapped')}
+                      onOpenWrapped={() => {
+                        setWrappedWeekly(false);
+                        stackNav.navigate('Wrapped');
+                      }}
+                      onOpenWeeklyWrapped={() => {
+                        setWrappedWeekly(true);
+                        stackNav.navigate('Wrapped');
+                      }}
                       onRefresh={refreshAll}
                     />
                   </SwipeableTabView>
@@ -366,6 +386,7 @@ export function RootNavigator({
               watches={watchesState.watches}
               logs={logsState.logs}
               filter={statsFilter}
+              isWeekly={wrappedWeekly}
               onClose={() => navigation.goBack()}
             />
           )}

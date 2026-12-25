@@ -143,6 +143,7 @@
     "complicationsLabel": "Complications (multi-select)",
     "photoLabel": "Photo (optional)",
     "photosLabel": "Photos",
+    "photoLimitReached": "You can add up to {{max}} photos per watch.",
     "setDefaultPhoto": "Set Default",
     "defaultPhotoBadge": "Default",
     "nicknameLabel": "Nickname (optional)",
@@ -165,6 +166,9 @@
     },
     "wrappedCta": "View My Kronik",
     "wrappedCtaSub": "Your 6-slide personal watch story",
+    "weeklyWrappedCta": "Weekly Kronik",
+    "weeklyWrappedCtaSub": "View your shareable summary card for this week",
+    "weeklyWaitNotice": "Please wait until Sunday for your Weekly Kronik.",
     "totalLogs": "Total Logs",
     "activeDays": "Active Days",
     "longestStreak": "Longest Streak",
@@ -198,6 +202,7 @@
     "slide5Styles": "Most worn styles",
     "slide5Colors": "Dominant dial colors",
     "slide6Badge": "SHAREABLE SUMMARY",
+    "weeklyBadge": "WEEKLY KRONİK",
     "slide6TopWatch": "Top Watch",
     "slide6BoxKeeper": "Box Keeper",
     "slide6Streak": "Longest Streak",
@@ -206,6 +211,13 @@
     "shareButton": "Share Summary",
     "sharingUnavailable": "Sharing is not available on this device.",
     "tapHint": "Tap left or right to navigate"
+  },
+  "consent": {
+    "title": "Anonymous Usage Statistics",
+    "body": "Would you like to anonymously share the brand, model, and reference of the watches you wear to help highlight the community's favorites?",
+    "privacyNote": "Your email, user ID, and photos are never shared. You can change this preference anytime in Settings.",
+    "allow": "Share",
+    "decline": "Don't Share"
   },
   "settings": {
     "title": "Settings",
@@ -237,6 +249,9 @@
     "notificationPermission": "Notification permission was denied.",
     "notificationWebUnsupported": "Daily local notifications are only supported on iOS and Android devices, not in web preview.",
     "accountSection": "Account",
+    "privacySection": "Privacy",
+    "shareAnonymousStats": "Share anonymous watch stats",
+    "shareAnonymousStatsHint": "Only brand, model, and reference counts are collected anonymously.",
     "guestAccount": "Guest Account",
     "signedInAs": "Signed in",
     "signOut": "Sign Out",
@@ -248,6 +263,6 @@
     "reportIssueSuccess": "Your report has been sent. Thank you!",
     "signOutConfirm": "Do you want to sign out?",
     "guestSignOutWarning": "If you sign out of a guest account, you may not be able to return to this session. Continue?",
-    "version": "Bilek v1.0.0 · Abra"
+    "version": "Bilek v1.1.0 · Abra"
   }
 }

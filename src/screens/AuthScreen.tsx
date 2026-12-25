@@ -1,7 +1,7 @@
 import * as Haptics from 'expo-haptics';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Sparkles, Watch as WatchIcon } from 'lucide-react-native';
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   ActivityIndicator,
@@ -17,9 +17,14 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
+import { ConsentModal } from '../components/ConsentModal';
 import { colors, radii, spacing } from '../constants/theme';
 import type { OAuthProvider } from '../hooks/useAuth';
 import { getCurrentLanguage, setAppLanguage } from '../i18n';
+import {
+  getAnonymousStatsConsent,
+  setAnonymousStatsConsent,
+} from '../lib/analyticsConsent';
 import { isSupabaseConfigured } from '../lib/supabase';
 
 function GoogleLogo() {
@@ -64,6 +69,20 @@ export function AuthScreen({
   );
   const [guestSubmitting, setGuestSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [consentVisible, setConsentVisible] = useState(false);
+
+  useEffect(() => {
+    void getAnonymousStatsConsent().then((status) => {
+      if (status === 'unset') {
+        setConsentVisible(true);
+      }
+    });
+  }, []);
+
+  const handleConsentChoice = async (choice: 'granted' | 'denied') => {
+    setConsentVisible(false);
+    await setAnonymousStatsConsent(choice);
+  };
 
   const currentLang = getCurrentLanguage();
   const busy = submitting || guestSubmitting || oauthSubmitting !== null;
@@ -361,6 +380,12 @@ export function AuthScreen({
           </ScrollView>
         </KeyboardAvoidingView>
       </SafeAreaView>
+
+      <ConsentModal
+        visible={consentVisible}
+        onAllow={() => void handleConsentChoice('granted')}
+        onDecline={() => void handleConsentChoice('denied')}
+      />
     </View>
   );
 }

@@ -51,7 +51,7 @@ export function ReportIssueModal({ visible, onClose }: ReportIssueModalProps) {
       const { error } = await supabase.from('bug_reports').insert({
         message: trimmed,
         platform: `${Platform.OS} (${String(Platform.Version)})`,
-        app_version: '1.0.0',
+        app_version: '1.1.0',
       });
 
       if (error) {

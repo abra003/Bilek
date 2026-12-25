@@ -42,6 +42,7 @@ interface EditWatchModalProps {
 }
 
 const HEX_REGEX = /^#[0-9A-Fa-f]{6}$/;
+const MAX_PHOTOS_PER_WATCH = 3;
 
 export function EditWatchModal({
   watch,
@@ -90,6 +91,18 @@ export function EditWatchModal({
   };
 
   const pickImage = async (source: 'camera' | 'gallery') => {
+    if (photos.length >= MAX_PHOTOS_PER_WATCH) {
+      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+      setErrorInfo({
+        title: t('errors.title'),
+        userMessage: t('collection.photoLimitReached', {
+          max: MAX_PHOTOS_PER_WATCH,
+        }),
+        technicalDetail: '',
+      });
+      return;
+    }
+
     try {
       const permission =
         source === 'camera'
@@ -112,13 +125,13 @@ export function EditWatchModal({
               mediaTypes: ['images'],
               allowsEditing: true,
               aspect: [1, 1],
-              quality: 0.72,
+              quality: 0.55,
             })
           : await ImagePicker.launchImageLibraryAsync({
               mediaTypes: ['images'],
               allowsEditing: true,
               aspect: [1, 1],
-              quality: 0.72,
+              quality: 0.55,
             });
 
       if (!result.canceled && result.assets[0]?.uri) {
@@ -232,7 +245,7 @@ export function EditWatchModal({
             >
               {/* Çoklu Fotoğraf Galerisi & Varsayılan Seçimi */}
               <Text style={styles.sectionLabel}>
-                {t('collection.photosLabel')}
+                {`${t('collection.photosLabel')} (${photos.length}/${MAX_PHOTOS_PER_WATCH})`}
               </Text>
 
               {photos.length > 0 ? (
@@ -302,6 +315,7 @@ export function EditWatchModal({
                   onPress={() => void pickImage('camera')}
                   style={({ pressed }) => [
                     styles.photoActionBtn,
+                    photos.length >= MAX_PHOTOS_PER_WATCH && { opacity: 0.45 },
                     pressed && styles.pressed,
                   ]}
                 >
@@ -315,6 +329,7 @@ export function EditWatchModal({
                   onPress={() => void pickImage('gallery')}
                   style={({ pressed }) => [
                     styles.photoActionBtn,
+                    photos.length >= MAX_PHOTOS_PER_WATCH && { opacity: 0.45 },
                     pressed && styles.pressed,
                   ]}
                 >

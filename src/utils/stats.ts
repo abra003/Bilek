@@ -1,12 +1,12 @@
 import type {
   ColorBreakdownItem,
   HeatmapDay,
-  StatsFilter,
   StyleBreakdownItem,
   StyleTag,
   SupportedLanguage,
   Watch,
   WatchCountItem,
+  WrappedFilter,
   WrappedStats,
   WristLog,
 } from '../types';
@@ -15,14 +15,21 @@ import {
   computeStreaks,
   getFilterStartDate,
   getPeriodLabel,
+  getTargetWeeklyRange,
   toLocalDateString,
 } from './date';
 
 export function filterLogsByPeriod(
   logs: WristLog[],
-  filter: StatsFilter,
+  filter: WrappedFilter,
   now: Date = new Date()
 ): WristLog[] {
+  if (filter === 'week') {
+    const { startStr, endStr } = getTargetWeeklyRange(now);
+    return logs.filter(
+      (log) => log.logged_date >= startStr && log.logged_date <= endStr
+    );
+  }
   const startDate = getFilterStartDate(filter, now);
   if (!startDate) return logs;
   return logs.filter((log) => log.logged_date >= startDate);
@@ -65,15 +72,19 @@ export function computeTopThree(counts: WatchCountItem[]): WatchCountItem[] {
 export function computeBoxKeeper(
   counts: WatchCountItem[]
 ): WatchCountItem | null {
-  if (counts.length === 0) return null;
-  if (counts.length === 1 && counts[0].count > 0) return counts[0];
+  if (counts.length < 2) return null;
 
   const sortedAsc = [...counts].sort((a, b) => {
     if (a.count !== b.count) return a.count - b.count;
     return a.watch.created_at.localeCompare(b.watch.created_at);
   });
 
-  // Tek saat varsa onu, birden fazlaysa en az takılanı döndür
+  const minCount = sortedAsc[0].count;
+  const maxCount = sortedAsc[sortedAsc.length - 1].count;
+
+  // Tüm saatler eşit sayıda takılmışsa (ör. hepsi 0x veya hepsi 3x) Kutu Bekçisi gösterme
+  if (minCount === maxCount) return null;
+
   return sortedAsc[0];
 }
 
@@ -162,7 +173,7 @@ export function computeColorBreakdown(
 export function computeWrappedStats(
   watches: Watch[],
   allLogs: WristLog[],
-  filter: StatsFilter,
+  filter: WrappedFilter,
   language: SupportedLanguage,
   now: Date = new Date()
 ): WrappedStats {

@@ -1,4 +1,8 @@
-# Bilek
+<p align="center">
+  <img src="assets/icon.png" alt="Bilek Logo" width="120" />
+</p>
+
+<h1 align="center">Bilek</h1>
 
 **Bilek**, saat koleksiyonunuzu yönetebileceğiniz ve günlük bilek geçmişinizi (*wrist check*) tek dokunuşla kaydedebileceğiniz bir **Expo / React Native** mobil uygulamasıdır.
 
@@ -9,18 +13,19 @@
 ## Özellikler
 
 - **Tek Dokunuşla Bilek Kaydı:** Bugün bileğinizde hangi saatin olduğunu anında kaydedin, ikinci bir saat ekleyin veya geçmiş günlere geriye dönük kayıt girin.
-- **Geniş Yerel Saat Kataloğu:** 468 markadan 51.829 saat ve referans numarasını çevrimdışı arayarak koleksiyonunuza hızlıca ekleyin.
+- **Geniş Yerel Saat Kataloğu & Akıllı Arama:** 468 markadan **52.582** saat ve referans numarasını (753 resmi Casio MTP referansı dahil) çevrimdışı arayın. Tire, boşluk, nokta ve aksan farklarını otomatik tolere eden çoklu kelime destekli akıllı arama.
 - **Detaylı Saat Yönetimi:**
   - 12 saat türü / stili (*Günlük, Spor, Dalgıç, Klasik, Dijital, Pilot, Kronograf, GMT, Resmi / Dress, Arazi / Field, Lüks Spor, Akıllı*)
   - Çoklu seçilebilir 12 komplikasyon (*Tarih, Gün-Tarih, Kronograf, GMT, Ay Fazı, Güç Rezervi, Takimetre, Küçük Saniye, Dünya Saati, Alarm, Yıllık Takvim, Tourbillon*)
   - Opsiyonel kadran rengi (hazır palet, özel Hex kodu veya *"Renk Belirtmek İstemiyorum"* seçeneği)
-  - Takma ad, referans numarası, kamera/galeriden çoklu fotoğraf yükleme ve varsayılan kapak fotoğrafı seçimi
+  - Takma ad, referans numarası, kamera/galeriden sıkıştırılmış çoklu fotoğraf yükleme (saat başına en fazla 3 fotoğraf) ve varsayılan kapak fotoğrafı seçimi
 - **İstatistikler & Kronik (Wrapped):**
   - Seri (*streak*) takibi, yılın bilek ısı haritası (*heatmap*), en çok ve en az takılan saatler
-  - Ay sonu ve yıl sonunda açılan hikâye tarzı **Kronik** özeti ve paylaşılabilir özet kartı
+  - **Haftalık Kronik:** Pazar günleri o haftanın, hafta içi ise tamamlanan son haftanın tarih aralıklı paylaşılabilir özet kartı
+  - Ay sonu ve yıl sonunda açılan 7 saniyelik otomatik hikâye geçişli **Kronik** özeti ve paylaşılabilir özet kartı
 - **8 Saat Kadranı Teması:** OLED Koyu, Zümrüt, Gece Mavisi, Espresso, Buz Mavisi, Taktik, Vintage Krem ve Açık tema seçenekleri.
 - **Günlük Hatırlatıcılar:** Hazır saatler veya özel saat seçimi ile yerel bildirim desteği.
-- **Çoklu Dil & Kimlik Doğrulama:** Türkçe / İngilizce dil desteği; Supabase üzerinden E-posta, Google ve Misafir girişi.
+- **Çoklu Dil, Gizlilik & Kimlik Doğrulama:** Türkçe / İngilizce dil desteği; Supabase üzerinden E-posta, Google ve Misafir girişi; kullanıcı onayına bağlı anonim saat kullanım istatistikleri.
 
 ---
 
@@ -72,3 +77,9 @@ npx expo start
 ```bash
 npx eas-cli@latest build -p android --profile preview
 ```
+
+---
+
+## Sürüm Geçmişi
+
+Tüm yenilikler ve değişiklikler için [`CHANGELOG.md`](CHANGELOG.md) dosyasına göz atabilirsiniz.

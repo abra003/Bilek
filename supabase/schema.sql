@@ -172,3 +172,54 @@ create policy "Users can view own bug reports"
   on public.bug_reports for select
   to authenticated
   using (auth.uid() = user_id);
+
+-- 5) Anonim popüler saat istatistikleri (kullanıcı onayı ile, user_id olmadan)
+create table if not exists public.popular_watch_stats (
+  watch_key text primary key,
+  brand text,
+  name text not null,
+  reference_number text,
+  wear_count bigint not null default 1,
+  updated_at timestamptz not null default now()
+);
+
+alter table public.popular_watch_stats enable row level security;
+grant select on table public.popular_watch_stats to authenticated;
+
+drop policy if exists "Authenticated users can view popular watch stats" on public.popular_watch_stats;
+create policy "Authenticated users can view popular watch stats"
+  on public.popular_watch_stats for select
+  to authenticated
+  using (true);
+
+create or replace function public.increment_popular_watch_stat(
+  p_brand text,
+  p_name text,
+  p_reference_number text default null
+)
+returns void
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_brand text := nullif(trim(coalesce(p_brand, '')), '');
+  v_name text := trim(coalesce(p_name, ''));
+  v_ref text := nullif(trim(coalesce(p_reference_number, '')), '');
+  v_key text;
+begin
+  if v_name = '' then
+    return;
+  end if;
+
+  v_key := lower(coalesce(v_brand, '')) || '::' || lower(v_name) || '::' || lower(coalesce(v_ref, ''));
+
+  insert into public.popular_watch_stats (watch_key, brand, name, reference_number, wear_count, updated_at)
+  values (v_key, v_brand, v_name, v_ref, 1, now())
+  on conflict (watch_key) do update
+  set wear_count = public.popular_watch_stats.wear_count + 1,
+      updated_at = now();
+end;
+$$;
+
+grant execute on function public.increment_popular_watch_stat(text, text, text) to authenticated;

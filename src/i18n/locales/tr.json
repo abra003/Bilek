@@ -143,6 +143,7 @@
     "complicationsLabel": "Komplikasyonlar (birden fazla seçilebilir)",
     "photoLabel": "Fotoğraf (opsiyonel)",
     "photosLabel": "Fotoğraflar",
+    "photoLimitReached": "Her saat için en fazla {{max}} fotoğraf ekleyebilirsin.",
     "setDefaultPhoto": "Varsayılan Yap",
     "defaultPhotoBadge": "Varsayılan",
     "nicknameLabel": "Takma Ad (opsiyonel)",
@@ -165,6 +166,9 @@
     },
     "wrappedCta": "Özetimi Gör (Kronik)",
     "wrappedCtaSub": "6 slaytlık kişisel saat hikâyen",
+    "weeklyWrappedCta": "Haftalık Kronik",
+    "weeklyWrappedCtaSub": "Bu haftanın paylaşılabilir özet kartını gör",
+    "weeklyWaitNotice": "Haftalık Kronik için Pazar gününü beklemelisin.",
     "totalLogs": "Toplam Kayıt",
     "activeDays": "Aktif Gün",
     "longestStreak": "En Uzun Seri",
@@ -198,6 +202,7 @@
     "slide5Styles": "En çok tercih edilen stiller",
     "slide5Colors": "Baskın kadran renkleri",
     "slide6Badge": "PAYLAŞILABİLİR ÖZET",
+    "weeklyBadge": "HAFTALIK KRONİK",
     "slide6TopWatch": "Vazgeçilmez",
     "slide6BoxKeeper": "Kutu Bekçisi",
     "slide6Streak": "En Uzun Seri",
@@ -206,6 +211,13 @@
     "shareButton": "Özeti Paylaş",
     "sharingUnavailable": "Bu cihazda paylaşım desteklenmiyor.",
     "tapHint": "Geçmek için sağa veya sola dokun"
+  },
+  "consent": {
+    "title": "Anonim Kullanım İstatistikleri",
+    "body": "Toplulukta en çok tercih edilen saatleri belirleyebilmek için taktığın saatlerin marka, model ve referans bilgilerini anonim olarak paylaşmak ister misin?",
+    "privacyNote": "E-posta, kullanıcı kimliği veya fotoğrafların kesinlikle paylaşılmaz. Bu tercihi istediğin zaman Ayarlar'dan değiştirebilirsin.",
+    "allow": "Paylaş",
+    "decline": "Paylaşma"
   },
   "settings": {
     "title": "Ayarlar",
@@ -237,6 +249,9 @@
     "notificationPermission": "Bildirim izni verilmedi.",
     "notificationWebUnsupported": "Günlük yerel bildirimler yalnızca iOS ve Android telefonlarda çalışır; web önizlemesinde aktif edilemez.",
     "accountSection": "Hesap",
+    "privacySection": "Gizlilik",
+    "shareAnonymousStats": "Anonim saat istatistiklerini paylaş",
+    "shareAnonymousStatsHint": "Yalnızca marka, model ve referans sayısı anonim olarak toplanır.",
     "guestAccount": "Misafir Hesap",
     "signedInAs": "Giriş yapıldı",
     "signOut": "Çıkış Yap",
@@ -248,6 +263,6 @@
     "reportIssueSuccess": "Sorun bildirimin kaydedildi. Teşekkürler!",
     "signOutConfirm": "Hesabından çıkış yapmak istiyor musun?",
     "guestSignOutWarning": "Misafir hesaptan çıkarsan aynı oturuma geri dönmeyebilirsin. Yine de çıkış yapmak istiyor musun?",
-    "version": "Bilek v1.0.0 · Abra"
+    "version": "Bilek v1.1.0 · Abra"
   }
 }

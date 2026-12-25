@@ -1,6 +1,6 @@
 import * as Haptics from 'expo-haptics';
-import { Bell, Bug, Clock, Globe, LogOut, Palette, User } from 'lucide-react-native';
-import React, { useState } from 'react';
+import { Bell, Bug, Clock, Globe, LogOut, Palette, ShieldCheck, User } from 'lucide-react-native';
+import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   Pressable,
@@ -17,6 +17,10 @@ import { ThemePickerModal } from '../components/ThemePickerModal';
 import { radii, spacing } from '../constants/theme';
 import { useTheme } from '../contexts/ThemeContext';
 import { getCurrentLanguage, setAppLanguage } from '../i18n';
+import {
+  getAnonymousStatsConsent,
+  setAnonymousStatsConsent,
+} from '../lib/analyticsConsent';
 import {
   formatReminderTime,
   type ReminderSettings,
@@ -55,6 +59,19 @@ export function SettingsScreen({
   const [customTimeModalVisible, setCustomTimeModalVisible] = useState(false);
   const [reportModalVisible, setReportModalVisible] = useState(false);
   const [themePickerVisible, setThemePickerVisible] = useState(false);
+  const [shareStats, setShareStats] = useState(false);
+
+  useEffect(() => {
+    void getAnonymousStatsConsent().then((status) => {
+      setShareStats(status === 'granted');
+    });
+  }, []);
+
+  const handleToggleShareStats = async (next: boolean) => {
+    void Haptics.selectionAsync();
+    setShareStats(next);
+    await setAnonymousStatsConsent(next ? 'granted' : 'denied');
+  };
   const currentLang = getCurrentLanguage();
 
   const isCustomTimeSelected = !REMINDER_PRESETS.some(
@@ -251,6 +268,52 @@ export function SettingsScreen({
                     : t('settings.customTime')}
                 </Text>
               </Pressable>
+            </View>
+          </View>
+        </View>
+
+        {/* Gizlilik / Anonim İstatistikler */}
+        <View style={styles.section}>
+          <View style={styles.sectionHeader}>
+            <ShieldCheck color={palette.accent} size={17} />
+            <Text
+              style={[styles.sectionTitle, { color: palette.textSecondary }]}
+            >
+              {t('settings.privacySection')}
+            </Text>
+          </View>
+          <View
+            style={[
+              styles.card,
+              {
+                backgroundColor: palette.surface,
+                borderColor: palette.border,
+              },
+            ]}
+          >
+            <View style={styles.switchRow}>
+              <View style={{ flex: 1, paddingRight: spacing.md }}>
+                <Text style={[styles.rowTitle, { color: palette.textPrimary }]}>
+                  {t('settings.shareAnonymousStats')}
+                </Text>
+                <Text
+                  style={[
+                    styles.rowSub,
+                    { color: palette.textSecondary, marginTop: 2 },
+                  ]}
+                >
+                  {t('settings.shareAnonymousStatsHint')}
+                </Text>
+              </View>
+              <Switch
+                value={shareStats}
+                onValueChange={(next) => void handleToggleShareStats(next)}
+                trackColor={{
+                  false: palette.surfaceElevated,
+                  true: palette.accentBorder,
+                }}
+                thumbColor={shareStats ? palette.accent : palette.textSecondary}
+              />
             </View>
           </View>
         </View>

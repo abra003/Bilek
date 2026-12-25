@@ -1,4 +1,4 @@
-import type { StatsFilter, SupportedLanguage } from '../types';
+import type { StatsFilter, SupportedLanguage, WrappedFilter } from '../types';
 
 export function pad2(value: number): string {
   return value < 10 ? `0${value}` : String(value);
@@ -46,11 +46,73 @@ export function formatMonthYear(
   }).format(date);
 }
 
+export interface WeeklyDateRange {
+  start: Date;
+  end: Date;
+  startStr: string;
+  endStr: string;
+}
+
+export function getTargetWeeklyRange(
+  now: Date = new Date()
+): WeeklyDateRange {
+  const day = now.getDay();
+  // Pazar günü bu haftanın (Pzt-Paz) özetini; Pzt-Cmt arası ise tamamlanan son haftanın (geçen Pzt-Paz) özetini alır
+  const end = day === 0 ? now : addDays(now, -day);
+  const start = addDays(end, -6);
+  return {
+    start,
+    end,
+    startStr: toLocalDateString(start),
+    endStr: toLocalDateString(end),
+  };
+}
+
+export function formatWeekRangeLabel(
+  start: Date,
+  end: Date,
+  language: SupportedLanguage
+): string {
+  const locale = language === 'tr' ? 'tr-TR' : 'en-US';
+  const sameMonth =
+    start.getFullYear() === end.getFullYear() &&
+    start.getMonth() === end.getMonth();
+
+  if (sameMonth) {
+    const monthYear = new Intl.DateTimeFormat(locale, {
+      month: 'short',
+      year: 'numeric',
+    }).format(end);
+    if (language === 'tr') {
+      return `${start.getDate()}–${end.getDate()} ${monthYear}`;
+    }
+    const monthOnly = new Intl.DateTimeFormat(locale, {
+      month: 'short',
+    }).format(end);
+    return `${monthOnly} ${start.getDate()}–${end.getDate()}, ${end.getFullYear()}`;
+  }
+
+  const startPart = new Intl.DateTimeFormat(locale, {
+    day: 'numeric',
+    month: 'short',
+  }).format(start);
+  const endPart = new Intl.DateTimeFormat(locale, {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+  }).format(end);
+  return `${startPart} – ${endPart}`;
+}
+
 export function getPeriodLabel(
-  filter: StatsFilter,
+  filter: WrappedFilter,
   language: SupportedLanguage,
   now: Date = new Date()
 ): string {
+  if (filter === 'week') {
+    const { start, end } = getTargetWeeklyRange(now);
+    return formatWeekRangeLabel(start, end, language);
+  }
   if (filter === 'month') {
     return formatMonthYear(now, language);
   }
@@ -61,9 +123,12 @@ export function getPeriodLabel(
 }
 
 export function getFilterStartDate(
-  filter: StatsFilter,
+  filter: WrappedFilter,
   now: Date = new Date()
 ): string | null {
+  if (filter === 'week') {
+    return getTargetWeeklyRange(now).startStr;
+  }
   if (filter === 'month') {
     return `${now.getFullYear()}-${pad2(now.getMonth() + 1)}-01`;
   }

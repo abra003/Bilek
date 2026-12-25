@@ -38,6 +38,45 @@ import { getWatchImageSource } from './WatchImage';
 
 const POPULAR_WATCHES = popularWatchesJson as PopularWatch[];
 
+function normalizeBase(str: string): string {
+  return str
+    .replace(/İ/g, 'i')
+    .replace(/ı/g, 'i')
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '');
+}
+
+function toCompact(str: string): string {
+  return normalizeBase(str).replace(/[^a-z0-9]+/g, '');
+}
+
+function toWordsText(str: string): string {
+  return normalizeBase(str)
+    .replace(/[-_./]+/g, ' ')
+    .replace(/[^a-z0-9\s]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+interface IndexedWatch {
+  item: PopularWatch;
+  compactRef: string;
+  compactAll: string;
+  wordsAll: string;
+}
+
+const SEARCH_INDEX: IndexedWatch[] = POPULAR_WATCHES.map((item) => {
+  const ref = item.reference_number ?? '';
+  const combined = `${item.brand} ${item.name} ${ref}`;
+  return {
+    item,
+    compactRef: toCompact(ref),
+    compactAll: toCompact(combined),
+    wordsAll: toWordsText(combined),
+  };
+});
+
 interface AddWatchModalProps {
   visible: boolean;
   onClose: () => void;
@@ -60,17 +99,55 @@ export function AddWatchModal({ visible, onClose, onSave }: AddWatchModalProps) 
   const [errorInfo, setErrorInfo] = useState<AppErrorInfo | null>(null);
 
   const suggestions = useMemo(() => {
-    const trimmed = query.trim().toLowerCase();
+    const trimmed = query.trim();
     if (!trimmed) return POPULAR_WATCHES.slice(0, 8);
-    return POPULAR_WATCHES.filter((item) => {
-      const ref = item.reference_number?.toLowerCase() ?? '';
-      return (
-        item.brand.toLowerCase().includes(trimmed) ||
-        item.name.toLowerCase().includes(trimmed) ||
-        ref.includes(trimmed) ||
-        `${item.brand} ${item.name} ${ref}`.toLowerCase().includes(trimmed)
-      );
-    }).slice(0, 20);
+
+    const compactQuery = toCompact(trimmed);
+    const tokens = toWordsText(trimmed).split(' ').filter(Boolean);
+    if (!compactQuery && tokens.length === 0) {
+      return POPULAR_WATCHES.slice(0, 8);
+    }
+
+    const scored: { item: PopularWatch; score: number }[] = [];
+
+    for (let i = 0; i < SEARCH_INDEX.length; i++) {
+      const entry = SEARCH_INDEX[i];
+
+      // 1) Ayraçsız tam/alt-metin eşleşmesi (ör. "mtp 1302d" -> "mtp1302d")
+      const matchesCompact =
+        compactQuery.length > 0 && entry.compactAll.includes(compactQuery);
+
+      // 2) Sıra bağımsız çoklu kelime eşleşmesi (ör. "casio 1302" veya "seiko green")
+      const matchesTokens =
+        tokens.length > 0 &&
+        tokens.every(
+          (tok) =>
+            entry.wordsAll.includes(tok) || entry.compactAll.includes(tok)
+        );
+
+      if (!matchesCompact && !matchesTokens) continue;
+
+      let score = 0;
+      if (compactQuery) {
+        if (entry.compactRef === compactQuery) score += 100;
+        else if (entry.compactRef.startsWith(compactQuery)) score += 60;
+        else if (entry.compactRef.includes(compactQuery)) score += 40;
+        else if (entry.compactAll.startsWith(compactQuery)) score += 25;
+        else if (matchesCompact) score += 15;
+      }
+
+      if (matchesTokens) {
+        score += 10;
+        for (const tok of tokens) {
+          if (entry.wordsAll.startsWith(tok)) score += 4;
+        }
+      }
+
+      scored.push({ item: entry.item, score });
+    }
+
+    scored.sort((a, b) => b.score - a.score);
+    return scored.slice(0, 20).map((s) => s.item);
   }, [query]);
 
   const resetForm = () => {
@@ -133,13 +210,13 @@ export function AddWatchModal({ visible, onClose, onSave }: AddWatchModalProps) 
               mediaTypes: ['images'],
               allowsEditing: true,
               aspect: [1, 1],
-              quality: 0.72,
+              quality: 0.55,
             })
           : await ImagePicker.launchImageLibraryAsync({
               mediaTypes: ['images'],
               allowsEditing: true,
               aspect: [1, 1],
-              quality: 0.72,
+              quality: 0.55,
             });
 
       if (!result.canceled && result.assets[0]?.uri) {

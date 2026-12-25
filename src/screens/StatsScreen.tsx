@@ -7,7 +7,7 @@ import {
   Sparkles,
   Trophy,
 } from 'lucide-react-native';
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   Pressable,
@@ -22,8 +22,8 @@ import { WatchImage } from '../components/WatchImage';
 import { colors, radii, spacing } from '../constants/theme';
 import { STYLE_TAG_I18N_KEY } from '../constants/watches';
 import { useTheme } from '../contexts/ThemeContext';
-import type { StatsFilter, Watch, WristLog } from '../types';
-import { computeStreaks } from '../utils/date';
+import type { StatsFilter, SupportedLanguage, Watch, WristLog } from '../types';
+import { computeStreaks, getPeriodLabel } from '../utils/date';
 import {
   buildWatchCounts,
   computeBoxKeeper,
@@ -38,6 +38,7 @@ interface StatsScreenProps {
   filter: StatsFilter;
   onFilterChange: (next: StatsFilter) => void;
   onOpenWrapped: () => void;
+  onOpenWeeklyWrapped: () => void;
   onRefresh: () => Promise<void>;
 }
 
@@ -56,11 +57,25 @@ export function StatsScreen({
   filter,
   onFilterChange,
   onOpenWrapped,
+  onOpenWeeklyWrapped,
   onRefresh,
 }: StatsScreenProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { palette } = useTheme();
   const [refreshing, setRefreshing] = useState(false);
+  const [weeklyWaitNotice, setWeeklyWaitNotice] = useState(false);
+  const noticeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const language: SupportedLanguage = i18n.language?.startsWith('en')
+    ? 'en'
+    : 'tr';
+
+  useEffect(() => {
+    return () => {
+      if (noticeTimerRef.current) {
+        clearTimeout(noticeTimerRef.current);
+      }
+    };
+  }, []);
 
   const scopedLogs = useMemo(
     () => filterLogsByPeriod(logs, filter),
@@ -97,6 +112,31 @@ export function StatsScreen({
   }, [watches, scopedLogs]);
 
   const showSummaryCta = useMemo(() => isSummaryVisible(filter), [filter]);
+  const weeklyRangeLabel = useMemo(
+    () => getPeriodLabel('week', language),
+    [language]
+  );
+  const hasWeeklyData = useMemo(() => {
+    const validIds = new Set(watches.map((w) => w.id));
+    const weekLogs = filterLogsByPeriod(logs, 'week');
+    return weekLogs.some((l) => validIds.has(l.watch_id));
+  }, [watches, logs]);
+
+  const handlePressWeekly = () => {
+    if (hasWeeklyData) {
+      void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+      onOpenWeeklyWrapped();
+      return;
+    }
+    void Haptics.selectionAsync();
+    setWeeklyWaitNotice(true);
+    if (noticeTimerRef.current) {
+      clearTimeout(noticeTimerRef.current);
+    }
+    noticeTimerRef.current = setTimeout(() => {
+      setWeeklyWaitNotice(false);
+    }, 2800);
+  };
 
   const handleRefresh = async () => {
     setRefreshing(true);
@@ -152,6 +192,76 @@ export function StatsScreen({
             );
           })}
         </View>
+
+        {/* Haftalık Kronik Butonu (Her zaman görünür; veri yoksa Pazar gününe kadar soluk) */}
+        <Pressable
+          onPress={handlePressWeekly}
+          style={({ pressed }) => [
+            styles.weeklyButton,
+            {
+              backgroundColor: hasWeeklyData
+                ? palette.accentSoft
+                : palette.surface,
+              borderColor: hasWeeklyData
+                ? palette.accentBorder
+                : palette.border,
+              opacity: hasWeeklyData ? 1 : 0.48,
+            },
+            pressed && styles.pressed,
+          ]}
+        >
+          <View style={styles.weeklyBtnLeft}>
+            <Sparkles
+              color={hasWeeklyData ? palette.accent : palette.textSecondary}
+              size={16}
+              strokeWidth={2.2}
+            />
+            <Text
+              style={[
+                styles.weeklyBtnTitle,
+                {
+                  color: hasWeeklyData
+                    ? palette.accent
+                    : palette.textSecondary,
+                },
+              ]}
+            >
+              {t('stats.weeklyWrappedCta')}
+            </Text>
+          </View>
+          <View style={styles.weeklyBtnRight}>
+            <Text
+              style={[styles.weeklyBtnRange, { color: palette.textSecondary }]}
+            >
+              {weeklyRangeLabel}
+            </Text>
+            <ChevronRight
+              color={hasWeeklyData ? palette.accent : palette.textTertiary}
+              size={17}
+            />
+          </View>
+        </Pressable>
+
+        {weeklyWaitNotice ? (
+          <View
+            style={[
+              styles.weeklyNoticeBox,
+              {
+                backgroundColor: palette.surfaceElevated,
+                borderColor: palette.border,
+              },
+            ]}
+          >
+            <Text
+              style={[
+                styles.weeklyNoticeText,
+                { color: palette.textSecondary },
+              ]}
+            >
+              {t('stats.weeklyWaitNotice')}
+            </Text>
+          </View>
+        ) : null}
 
         {/* Özet CTA: Tüm Zamanlar'da her zaman, Bu Ay'da ayın 27'sinden sonra, Bu Yıl'da Aralık 27'den sonra görünür */}
         {showSummaryCta ? (
@@ -385,6 +495,49 @@ const styles = StyleSheet.create({
   },
   segmentTextActive: {
     color: colors.accent,
+  },
+  weeklyButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    position: 'relative',
+    borderRadius: radii.md,
+    borderWidth: 1,
+    paddingHorizontal: spacing.md,
+    paddingVertical: 13,
+  },
+  weeklyBtnLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+  },
+  weeklyBtnTitle: {
+    fontSize: 16,
+    fontWeight: '700',
+  },
+  weeklyBtnRight: {
+    position: 'absolute',
+    right: spacing.md,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+  },
+  weeklyBtnRange: {
+    fontSize: 12,
+    fontWeight: '500',
+  },
+  weeklyNoticeBox: {
+    borderRadius: radii.md,
+    borderWidth: 1,
+    paddingHorizontal: spacing.md,
+    paddingVertical: 9,
+    alignItems: 'center',
+  },
+  weeklyNoticeText: {
+    fontSize: 12,
+    fontWeight: '500',
+    textAlign: 'center',
   },
   kpiRow: {
     flexDirection: 'row',
