@@ -431,7 +431,6 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: '600',
     color: colors.textSecondary,
-    textTransform: 'uppercase',
     letterSpacing: 0.4,
     marginTop: spacing.xs,
   },
@@ -467,7 +466,6 @@ const styles = StyleSheet.create({
     fontSize: 11,
     fontWeight: '700',
     color: colors.accent,
-    textTransform: 'uppercase',
   },
   watchName: {
     fontSize: 14,

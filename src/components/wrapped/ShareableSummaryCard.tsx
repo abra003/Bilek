@@ -1,3 +1,4 @@
+import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Watch as WatchIcon } from 'lucide-react-native';
 import React from 'react';
@@ -12,7 +13,8 @@ interface ShareableSummaryCardProps {
 }
 
 export function ShareableSummaryCard({ stats }: ShareableSummaryCardProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const isEnglish = i18n.language?.startsWith('en');
 
   return (
     <LinearGradient
@@ -26,7 +28,9 @@ export function ShareableSummaryCard({ stats }: ShareableSummaryCardProps) {
           <View style={styles.logoMark}>
             <WatchIcon color={colors.accent} size={16} strokeWidth={2} />
           </View>
-          <Text style={styles.brandText}>BILEK KRONIK</Text>
+          <Text style={styles.brandText}>
+            {isEnglish ? 'BILEK KRONIK' : 'BİLEK KRONİK'}
+          </Text>
         </View>
         <Text style={styles.periodText}>{stats.periodLabel}</Text>
       </View>
@@ -98,7 +102,14 @@ export function ShareableSummaryCard({ stats }: ShareableSummaryCardProps) {
             />
           ))}
         </View>
-        <Text style={styles.watermark}>bilek.app</Text>
+        <View style={styles.watermarkRow}>
+          <Image
+            source={require('../../../assets/icon.png')}
+            style={styles.watermarkIcon}
+            contentFit="contain"
+          />
+          <Text style={styles.watermark}>github.com/abra003/Bilek</Text>
+        </View>
       </View>
     </LinearGradient>
   );
@@ -177,7 +188,6 @@ const styles = StyleSheet.create({
     fontSize: 10,
     fontWeight: '700',
     letterSpacing: 0.9,
-    textTransform: 'uppercase',
     color: colors.accent,
     marginBottom: 2,
   },
@@ -185,7 +195,6 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: '600',
     color: colors.textSecondary,
-    textTransform: 'uppercase',
   },
   watchName: {
     fontSize: 19,
@@ -267,9 +276,18 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(255,255,255,0.28)',
   },
   watermark: {
-    fontSize: 12,
+    fontSize: 11,
     fontWeight: '600',
-    letterSpacing: 0.6,
+    letterSpacing: 0.3,
     color: colors.textTertiary,
+  },
+  watermarkRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+  },
+  watermarkIcon: {
+    width: 15,
+    height: 15,
   },
 });

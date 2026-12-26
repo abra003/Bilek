@@ -314,7 +314,6 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     color: colors.accent,
     letterSpacing: 0.5,
-    textTransform: 'uppercase',
   },
   name: {
     fontSize: 14,

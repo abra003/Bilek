@@ -558,7 +558,6 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     color: colors.textSecondary,
     letterSpacing: 0.4,
-    textTransform: 'uppercase',
     marginBottom: spacing.sm,
   },
   galleryRow: {

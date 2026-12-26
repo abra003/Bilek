@@ -158,7 +158,6 @@ const styles = StyleSheet.create({
     fontSize: 11,
     fontWeight: '700',
     color: colors.textTertiary,
-    textTransform: 'uppercase',
     letterSpacing: 0.6,
   },
   techScroll: {

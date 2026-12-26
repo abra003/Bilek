@@ -477,7 +477,6 @@ const styles = StyleSheet.create({
     fontWeight: '800',
     letterSpacing: 1.6,
     color: colors.accent,
-    textTransform: 'uppercase',
   },
   periodPill: {
     fontSize: 13,
@@ -526,7 +525,6 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     letterSpacing: 1,
     color: colors.accent,
-    textTransform: 'uppercase',
   },
   watchName: {
     fontSize: 24,
@@ -570,7 +568,6 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: '700',
     color: colors.textSecondary,
-    textTransform: 'uppercase',
     letterSpacing: 0.6,
   },
   breakdownEmpty: {

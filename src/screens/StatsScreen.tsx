@@ -22,8 +22,8 @@ import { WatchImage } from '../components/WatchImage';
 import { colors, radii, spacing } from '../constants/theme';
 import { STYLE_TAG_I18N_KEY } from '../constants/watches';
 import { useTheme } from '../contexts/ThemeContext';
-import type { StatsFilter, SupportedLanguage, Watch, WristLog } from '../types';
-import { computeStreaks, getPeriodLabel } from '../utils/date';
+import type { StatsFilter, Watch, WristLog } from '../types';
+import { computeStreaks } from '../utils/date';
 import {
   buildWatchCounts,
   computeBoxKeeper,
@@ -60,14 +60,11 @@ export function StatsScreen({
   onOpenWeeklyWrapped,
   onRefresh,
 }: StatsScreenProps) {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const { palette } = useTheme();
   const [refreshing, setRefreshing] = useState(false);
   const [weeklyWaitNotice, setWeeklyWaitNotice] = useState(false);
   const noticeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const language: SupportedLanguage = i18n.language?.startsWith('en')
-    ? 'en'
-    : 'tr';
 
   useEffect(() => {
     return () => {
@@ -112,10 +109,6 @@ export function StatsScreen({
   }, [watches, scopedLogs]);
 
   const showSummaryCta = useMemo(() => isSummaryVisible(filter), [filter]);
-  const weeklyRangeLabel = useMemo(
-    () => getPeriodLabel('week', language),
-    [language]
-  );
   const hasWeeklyData = useMemo(() => {
     const validIds = new Set(watches.map((w) => w.id));
     const weekLogs = filterLogsByPeriod(logs, 'week');
@@ -230,11 +223,6 @@ export function StatsScreen({
             </Text>
           </View>
           <View style={styles.weeklyBtnRight}>
-            <Text
-              style={[styles.weeklyBtnRange, { color: palette.textSecondary }]}
-            >
-              {weeklyRangeLabel}
-            </Text>
             <ChevronRight
               color={hasWeeklyData ? palette.accent : palette.textTertiary}
               size={17}
@@ -683,7 +671,6 @@ const styles = StyleSheet.create({
     fontSize: 11,
     fontWeight: '700',
     color: colors.accent,
-    textTransform: 'uppercase',
     letterSpacing: 0.4,
   },
   boxKeeperName: {

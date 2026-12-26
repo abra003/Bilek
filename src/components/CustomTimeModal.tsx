@@ -263,7 +263,6 @@ const styles = StyleSheet.create({
   colLabel: {
     fontSize: 11,
     fontWeight: '700',
-    textTransform: 'uppercase',
     letterSpacing: 0.6,
   },
   stepBtn: {

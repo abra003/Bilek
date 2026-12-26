@@ -665,7 +665,6 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     color: colors.accent,
     letterSpacing: 0.4,
-    textTransform: 'uppercase',
   },
   suggestionName: {
     fontSize: 13,
@@ -678,7 +677,6 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     color: colors.textSecondary,
     letterSpacing: 0.4,
-    textTransform: 'uppercase',
     marginBottom: spacing.sm,
   },
   photoRow: {

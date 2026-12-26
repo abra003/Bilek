@@ -628,13 +628,11 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     color: colors.accent,
     letterSpacing: 0.6,
-    textTransform: 'uppercase',
   },
   heroBrand: {
     fontSize: 12,
     fontWeight: '600',
     color: colors.textSecondary,
-    textTransform: 'uppercase',
     letterSpacing: 0.4,
   },
   heroName: {
