@@ -83,6 +83,10 @@ export function RootNavigator({
   }, [mode, palette]);
 
   const watchesState = useWatches(userId);
+  const ownedWatches = useMemo(
+    () => watchesState.watches.filter((w) => !w.is_wishlist),
+    [watchesState.watches]
+  );
   const logsState = useWristLogs(userId);
   const [statsFilter, setStatsFilter] = useState<StatsFilter>('month');
   const [wrappedWeekly, setWrappedWeekly] = useState(false);
@@ -270,7 +274,7 @@ export function RootNavigator({
                     onSwipeLeft={() => tabNav.navigate('Collection')}
                   >
                     <HomeScreen
-                      watches={watchesState.watches}
+                      watches={ownedWatches}
                       logs={logsState.logs}
                       todayLogs={logsState.todayLogs}
                       loading={watchesState.loading || logsState.loading}
@@ -279,6 +283,7 @@ export function RootNavigator({
                       onLogWatch={handleLogWatch}
                       onReplaceTodayWatch={logsState.replaceTodayWatch}
                       onRemoveLog={logsState.removeLog}
+                      onUpdateLogNote={logsState.updateLogNote}
                       onAddWatch={handleAddWatch}
                       onOpenSettings={() => tabNav.navigate('Settings')}
                     />
@@ -307,6 +312,7 @@ export function RootNavigator({
                       onAddWatch={handleAddWatch}
                       onUpdateWatch={handleUpdateWatch}
                       onDeleteWatch={handleDeleteWatch}
+                      onMoveToCollection={watchesState.moveToCollection}
                     />
                   </SwipeableTabView>
                 )}
@@ -327,7 +333,7 @@ export function RootNavigator({
                     onSwipeLeft={() => tabNav.navigate('Settings')}
                   >
                     <StatsScreen
-                      watches={watchesState.watches}
+                      watches={ownedWatches}
                       logs={logsState.logs}
                       filter={statsFilter}
                       onFilterChange={setStatsFilter}
@@ -361,6 +367,8 @@ export function RootNavigator({
                     <SettingsScreen
                       userEmail={auth.user?.email ?? null}
                       isAnonymous={auth.isAnonymous}
+                      watches={watchesState.watches}
+                      logs={logsState.logs}
                       reminder={reminder}
                       onToggleReminder={handleToggleReminder}
                       onSelectReminderTime={handleSelectReminderTime}
@@ -383,7 +391,7 @@ export function RootNavigator({
         >
           {({ navigation }) => (
             <WrappedScreen
-              watches={watchesState.watches}
+              watches={ownedWatches}
               logs={logsState.logs}
               filter={statsFilter}
               isWeekly={wrappedWeekly}

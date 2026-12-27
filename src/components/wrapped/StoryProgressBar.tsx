@@ -1,6 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import { Animated, Easing, StyleSheet, View } from 'react-native';
-import { colors, spacing } from '../../constants/theme';
+import { spacing } from '../../constants/theme';
+import { useTheme } from '../../contexts/ThemeContext';
 
 interface StoryProgressBarProps {
   total: number;
@@ -17,6 +18,7 @@ export function StoryProgressBar({
   paused = false,
   onComplete,
 }: StoryProgressBarProps) {
+  const { palette } = useTheme();
   const progressAnim = useRef(new Animated.Value(0)).current;
   const onCompleteRef = useRef(onComplete);
   onCompleteRef.current = onComplete;
@@ -60,13 +62,35 @@ export function StoryProgressBar({
         const isActive = idx === currentIndex;
 
         return (
-          <View key={idx} style={styles.track}>
+          <View
+            key={idx}
+            style={[
+              styles.track,
+              {
+                backgroundColor:
+                  palette.mode === 'dark'
+                    ? 'rgba(255, 255, 255, 0.2)'
+                    : 'rgba(0, 0, 0, 0.14)',
+              },
+            ]}
+          >
             {isPast ? (
-              <View style={[styles.fill, styles.fillFull]} />
+              <View
+                style={[
+                  styles.fill,
+                  styles.fillFull,
+                  { backgroundColor: palette.accent },
+                ]}
+              />
             ) : isActive ? (
-              <Animated.View style={[styles.fill, { width: activeWidth }]} />
+              <Animated.View
+                style={[
+                  styles.fill,
+                  { backgroundColor: palette.accent, width: activeWidth },
+                ]}
+              />
             ) : (
-              <View style={styles.fill} />
+              <View style={[styles.fill, { backgroundColor: palette.accent }]} />
             )}
           </View>
         );
@@ -91,7 +115,6 @@ const styles = StyleSheet.create({
   fill: {
     width: '0%',
     height: '100%',
-    backgroundColor: colors.accent,
     borderRadius: 2,
   },
   fillFull: {

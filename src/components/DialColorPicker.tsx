@@ -3,8 +3,9 @@ import { Ban, Check, Palette } from 'lucide-react-native';
 import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
-import { colors, radii, spacing } from '../constants/theme';
+import { radii, spacing } from '../constants/theme';
 import { DIAL_COLOR_PALETTE } from '../constants/watches';
+import { useTheme } from '../contexts/ThemeContext';
 
 interface DialColorPickerProps {
   value: string | null;
@@ -24,6 +25,7 @@ function isLightColor(hex: string): boolean {
 
 export function DialColorPicker({ value, onChange }: DialColorPickerProps) {
   const { t } = useTranslation();
+  const { palette } = useTheme();
   const normalized = value ? value.toUpperCase() : null;
   const [hexInput, setHexInput] = useState(normalized ?? '');
 
@@ -65,25 +67,37 @@ export function DialColorPicker({ value, onChange }: DialColorPickerProps) {
               }}
               style={styles.item}
             >
-              <View style={[styles.ring, selected && styles.ringSelected]}>
+              <View
+                style={[
+                  styles.ring,
+                  selected && { borderColor: palette.accent },
+                ]}
+              >
                 <View
                   style={[
                     styles.swatch,
                     { backgroundColor: option.hex },
-                    light && styles.swatchLightBorder,
+                    light && [
+                      styles.swatchLightBorder,
+                      { borderColor: palette.border },
+                    ],
                   ]}
                 >
                   {selected ? (
                     <Check
                       size={16}
                       strokeWidth={3}
-                      color={light ? colors.black : colors.white}
+                      color={light ? palette.black : palette.white}
                     />
                   ) : null}
                 </View>
               </View>
               <Text
-                style={[styles.label, selected && styles.labelSelected]}
+                style={[
+                  styles.label,
+                  { color: palette.textSecondary },
+                  selected && [styles.labelSelected, { color: palette.accent }],
+                ]}
                 numberOfLines={1}
               >
                 {t(option.key)}
@@ -100,42 +114,70 @@ export function DialColorPicker({ value, onChange }: DialColorPickerProps) {
         }}
         style={({ pressed }) => [
           styles.noColorBtn,
-          normalized === null && styles.noColorBtnActive,
+          {
+            borderColor: palette.border,
+            backgroundColor: palette.background,
+          },
+          normalized === null && {
+            borderColor: palette.accent,
+            backgroundColor: palette.accentSoft,
+          },
           pressed && styles.pressed,
         ]}
       >
         <Ban
           size={15}
-          color={normalized === null ? colors.accent : colors.textSecondary}
+          color={normalized === null ? palette.accent : palette.textSecondary}
         />
         <Text
           style={[
             styles.noColorText,
-            normalized === null && styles.noColorTextActive,
+            { color: palette.textSecondary },
+            normalized === null && { color: palette.accent },
           ]}
         >
           {t('collection.noColorOption')}
         </Text>
       </Pressable>
 
-      <View style={styles.customRow}>
+      <View
+        style={[
+          styles.customRow,
+          {
+            backgroundColor: palette.background,
+            borderColor: palette.border,
+          },
+        ]}
+      >
         <View style={styles.customLabelWrap}>
-          <Palette color={colors.accent} size={15} />
-          <Text style={styles.customLabel}>{t('collection.customColorLabel')}</Text>
+          <Palette color={palette.accent} size={15} />
+          <Text style={[styles.customLabel, { color: palette.textSecondary }]}>
+            {t('collection.customColorLabel')}
+          </Text>
         </View>
         <View style={styles.customInputWrap}>
           <View
             style={[
               styles.customSwatch,
-              { backgroundColor: validPreview },
+              {
+                backgroundColor: validPreview,
+                borderColor: palette.border,
+              },
             ]}
           />
           <TextInput
-            style={styles.hexInput}
+            style={[
+              styles.hexInput,
+              {
+                backgroundColor: palette.surface,
+                borderColor: palette.border,
+                color: palette.textPrimary,
+              },
+            ]}
             value={hexInput}
             onChangeText={handleHexChange}
             placeholder="#D4AF37"
-            placeholderTextColor={colors.textTertiary}
+            placeholderTextColor={palette.textTertiary}
             autoCapitalize="characters"
             autoCorrect={false}
             maxLength={7}
@@ -169,9 +211,6 @@ const styles = StyleSheet.create({
     borderWidth: 2,
     borderColor: 'transparent',
   },
-  ringSelected: {
-    borderColor: colors.accent,
-  },
   swatch: {
     width: 34,
     height: 34,
@@ -181,26 +220,21 @@ const styles = StyleSheet.create({
   },
   swatchLightBorder: {
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.2)',
   },
   label: {
     marginTop: 4,
     fontSize: 11,
-    color: colors.textSecondary,
     textAlign: 'center',
   },
   labelSelected: {
-    color: colors.accent,
     fontWeight: '600',
   },
   customRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    backgroundColor: colors.background,
     borderRadius: radii.md,
     borderWidth: 1,
-    borderColor: colors.border,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
     gap: spacing.md,
@@ -213,7 +247,6 @@ const styles = StyleSheet.create({
   customLabel: {
     fontSize: 12,
     fontWeight: '600',
-    color: colors.textSecondary,
   },
   customInputWrap: {
     flexDirection: 'row',
@@ -225,17 +258,13 @@ const styles = StyleSheet.create({
     height: 24,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.25)',
   },
   hexInput: {
     width: 82,
     height: 34,
     borderRadius: radii.sm,
-    backgroundColor: colors.surface,
     borderWidth: 1,
-    borderColor: colors.border,
     paddingHorizontal: spacing.sm,
-    color: colors.textPrimary,
     fontSize: 13,
     fontWeight: '600',
     textAlign: 'center',
@@ -249,20 +278,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.md,
     borderRadius: radii.md,
     borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.background,
-  },
-  noColorBtnActive: {
-    borderColor: colors.accent,
-    backgroundColor: colors.accentSoft,
   },
   noColorText: {
     fontSize: 13,
     fontWeight: '600',
-    color: colors.textSecondary,
-  },
-  noColorTextActive: {
-    color: colors.accent,
   },
   pressed: {
     opacity: 0.78,

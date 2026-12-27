@@ -18,7 +18,8 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
 import { ConsentModal } from '../components/ConsentModal';
-import { colors, radii, spacing } from '../constants/theme';
+import { radii, spacing } from '../constants/theme';
+import { useTheme } from '../contexts/ThemeContext';
 import type { OAuthProvider } from '../hooks/useAuth';
 import { getCurrentLanguage, setAppLanguage } from '../i18n';
 import {
@@ -60,6 +61,7 @@ export function AuthScreen({
   onSignInAnonymously,
 }: AuthScreenProps) {
   const { t } = useTranslation();
+  const { palette } = useTheme();
   const [mode, setMode] = useState<'signIn' | 'signUp'>('signIn');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -210,10 +212,13 @@ export function AuthScreen({
     }
   };
 
+  const onAccentTextColor =
+    palette.mode === 'dark' ? palette.black : palette.white;
+
   return (
-    <View style={styles.root}>
+    <View style={[styles.root, { backgroundColor: palette.background }]}>
       <LinearGradient
-        colors={['rgba(212,175,55,0.16)', 'rgba(13,13,15,0)']}
+        colors={[palette.accentSoft, 'transparent']}
         style={styles.topGlow}
         start={{ x: 0.5, y: 0 }}
         end={{ x: 0.5, y: 1 }}
@@ -233,42 +238,85 @@ export function AuthScreen({
                 onPress={handleToggleLanguage}
                 style={({ pressed }) => [
                   styles.langChip,
+                  {
+                    backgroundColor: palette.surface,
+                    borderColor: palette.border,
+                  },
                   pressed && styles.pressed,
                 ]}
               >
-                <Text style={styles.langChipText}>
+                <Text
+                  style={[styles.langChipText, { color: palette.textSecondary }]}
+                >
                   {currentLang === 'tr' ? 'TR / EN' : 'EN / TR'}
                 </Text>
               </Pressable>
             </View>
 
             <View style={styles.hero}>
-              <View style={styles.logoBadge}>
-                <WatchIcon color={colors.accent} size={32} strokeWidth={1.7} />
+              <View
+                style={[
+                  styles.logoBadge,
+                  {
+                    backgroundColor: palette.accentSoft,
+                    borderColor: palette.accentBorder,
+                  },
+                ]}
+              >
+                <WatchIcon color={palette.accent} size={32} strokeWidth={1.7} />
               </View>
-              <Text style={styles.brandName}>{t('appName')}</Text>
-              <Text style={styles.tagline}>{t('auth.tagline')}</Text>
-              <Text style={styles.subtitle}>{t('auth.subtitle')}</Text>
+              <Text style={[styles.brandName, { color: palette.textPrimary }]}>
+                {t('appName')}
+              </Text>
+              <Text style={[styles.tagline, { color: palette.accent }]}>
+                {t('auth.tagline')}
+              </Text>
+              <Text style={[styles.subtitle, { color: palette.textSecondary }]}>
+                {t('auth.subtitle')}
+              </Text>
             </View>
 
             {!isSupabaseConfigured ? (
-              <View style={styles.warningCard}>
-                <Text style={styles.warningTitle}>
+              <View
+                style={[
+                  styles.warningCard,
+                  {
+                    backgroundColor: palette.dangerSoft,
+                    borderColor: palette.danger,
+                  },
+                ]}
+              >
+                <Text style={[styles.warningTitle, { color: palette.danger }]}>
                   {t('auth.missingConfigTitle')}
                 </Text>
-                <Text style={styles.warningBody}>
+                <Text style={[styles.warningBody, { color: palette.textPrimary }]}>
                   {t('auth.missingConfigBody')}
                 </Text>
               </View>
             ) : null}
 
-            <View style={styles.card}>
+            <View
+              style={[
+                styles.card,
+                {
+                  backgroundColor: palette.surface,
+                  borderColor: palette.border,
+                },
+              ]}
+            >
               <TextInput
-                style={styles.input}
+                style={[
+                  styles.input,
+                  {
+                    backgroundColor: palette.background,
+                    borderColor: palette.border,
+                    color: palette.textPrimary,
+                  },
+                ]}
                 value={email}
                 onChangeText={setEmail}
                 placeholder={t('auth.emailPlaceholder')}
-                placeholderTextColor={colors.textTertiary}
+                placeholderTextColor={palette.textTertiary}
                 autoCapitalize="none"
                 autoCorrect={false}
                 keyboardType="email-address"
@@ -277,11 +325,18 @@ export function AuthScreen({
               />
 
               <TextInput
-                style={styles.input}
+                style={[
+                  styles.input,
+                  {
+                    backgroundColor: palette.background,
+                    borderColor: palette.border,
+                    color: palette.textPrimary,
+                  },
+                ]}
                 value={password}
                 onChangeText={setPassword}
                 placeholder={t('auth.passwordPlaceholder')}
-                placeholderTextColor={colors.textTertiary}
+                placeholderTextColor={palette.textTertiary}
                 secureTextEntry
                 autoCapitalize="none"
                 textContentType={
@@ -292,7 +347,9 @@ export function AuthScreen({
               />
 
               {errorMsg ? (
-                <Text style={styles.errorText}>{errorMsg}</Text>
+                <Text style={[styles.errorText, { color: palette.danger }]}>
+                  {errorMsg}
+                </Text>
               ) : null}
 
               <Pressable
@@ -300,13 +357,19 @@ export function AuthScreen({
                 disabled={busy}
                 style={({ pressed }) => [
                   styles.primaryButton,
+                  { backgroundColor: palette.accent },
                   (pressed || busy) && styles.pressed,
                 ]}
               >
                 {submitting ? (
-                  <ActivityIndicator color={colors.black} />
+                  <ActivityIndicator color={onAccentTextColor} />
                 ) : (
-                  <Text style={styles.primaryButtonText}>
+                  <Text
+                    style={[
+                      styles.primaryButtonText,
+                      { color: onAccentTextColor },
+                    ]}
+                  >
                     {mode === 'signIn' ? t('auth.signIn') : t('auth.signUp')}
                   </Text>
                 )}
@@ -320,7 +383,12 @@ export function AuthScreen({
                 disabled={busy}
                 style={styles.switchButton}
               >
-                <Text style={styles.switchButtonText}>
+                <Text
+                  style={[
+                    styles.switchButtonText,
+                    { color: palette.textSecondary },
+                  ]}
+                >
                   {mode === 'signIn'
                     ? t('auth.switchToSignUp')
                     : t('auth.switchToSignIn')}
@@ -329,9 +397,17 @@ export function AuthScreen({
             </View>
 
             <View style={styles.dividerRow}>
-              <View style={styles.dividerLine} />
-              <Text style={styles.dividerText}>{t('common.or')}</Text>
-              <View style={styles.dividerLine} />
+              <View
+                style={[styles.dividerLine, { backgroundColor: palette.border }]}
+              />
+              <Text
+                style={[styles.dividerText, { color: palette.textTertiary }]}
+              >
+                {t('common.or')}
+              </Text>
+              <View
+                style={[styles.dividerLine, { backgroundColor: palette.border }]}
+              />
             </View>
 
             <View style={styles.oauthStack}>
@@ -340,15 +416,24 @@ export function AuthScreen({
                 disabled={busy}
                 style={({ pressed }) => [
                   styles.oauthButton,
+                  {
+                    backgroundColor: palette.surface,
+                    borderColor: palette.border,
+                  },
                   (pressed || busy) && styles.pressed,
                 ]}
               >
                 {oauthSubmitting === 'google' ? (
-                  <ActivityIndicator color={colors.textPrimary} />
+                  <ActivityIndicator color={palette.textPrimary} />
                 ) : (
                   <>
                     <GoogleLogo />
-                    <Text style={styles.oauthButtonText}>
+                    <Text
+                      style={[
+                        styles.oauthButtonText,
+                        { color: palette.textPrimary },
+                      ]}
+                    >
                       {t('auth.continueWithGoogle')}
                     </Text>
                   </>
@@ -360,15 +445,21 @@ export function AuthScreen({
                 disabled={busy}
                 style={({ pressed }) => [
                   styles.guestButton,
+                  {
+                    backgroundColor: palette.surface,
+                    borderColor: palette.accentBorder,
+                  },
                   (pressed || busy) && styles.pressed,
                 ]}
               >
                 {guestSubmitting ? (
-                  <ActivityIndicator color={colors.accent} />
+                  <ActivityIndicator color={palette.accent} />
                 ) : (
                   <>
-                    <Sparkles color={colors.accent} size={18} strokeWidth={2} />
-                    <Text style={styles.guestButtonText}>
+                    <Sparkles color={palette.accent} size={18} strokeWidth={2} />
+                    <Text
+                      style={[styles.guestButtonText, { color: palette.accent }]}
+                    >
                       {t('auth.continueGuest')}
                     </Text>
                   </>
@@ -376,7 +467,9 @@ export function AuthScreen({
               </Pressable>
             </View>
 
-            <Text style={styles.guestNote}>{t('auth.guestNote')}</Text>
+            <Text style={[styles.guestNote, { color: palette.textTertiary }]}>
+              {t('auth.guestNote')}
+            </Text>
           </ScrollView>
         </KeyboardAvoidingView>
       </SafeAreaView>
@@ -393,7 +486,6 @@ export function AuthScreen({
 const styles = StyleSheet.create({
   root: {
     flex: 1,
-    backgroundColor: colors.background,
   },
   topGlow: {
     position: 'absolute',
@@ -423,12 +515,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.md,
     paddingVertical: 6,
     borderRadius: radii.pill,
-    backgroundColor: colors.surface,
     borderWidth: 1,
-    borderColor: colors.border,
   },
   langChipText: {
-    color: colors.textSecondary,
     fontSize: 12,
     fontWeight: '600',
     letterSpacing: 0.6,
@@ -441,9 +530,7 @@ const styles = StyleSheet.create({
     width: 68,
     height: 68,
     borderRadius: 22,
-    backgroundColor: colors.accentSoft,
     borderWidth: 1,
-    borderColor: colors.accentBorder,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: spacing.lg,
@@ -452,74 +539,59 @@ const styles = StyleSheet.create({
     fontSize: 40,
     fontWeight: '700',
     letterSpacing: -1,
-    color: colors.textPrimary,
   },
   tagline: {
     fontSize: 16,
     fontWeight: '600',
-    color: colors.accent,
     marginTop: spacing.xs,
   },
   subtitle: {
     fontSize: 14,
     lineHeight: 20,
-    color: colors.textSecondary,
     textAlign: 'center',
     marginTop: spacing.sm,
     maxWidth: 300,
   },
   warningCard: {
-    backgroundColor: colors.dangerSoft,
     borderWidth: 1,
-    borderColor: 'rgba(255,69,58,0.35)',
     borderRadius: radii.lg,
     padding: spacing.md,
     marginBottom: spacing.lg,
   },
   warningTitle: {
-    color: colors.danger,
     fontSize: 13,
     fontWeight: '700',
     marginBottom: 4,
   },
   warningBody: {
-    color: colors.textPrimary,
     fontSize: 12,
     lineHeight: 18,
   },
   card: {
-    backgroundColor: colors.surface,
     borderRadius: radii.xl,
     padding: spacing.lg,
     borderWidth: 1,
-    borderColor: colors.border,
     gap: spacing.md,
   },
   input: {
     height: 52,
     borderRadius: radii.md,
-    backgroundColor: colors.background,
     borderWidth: 1,
-    borderColor: colors.border,
     paddingHorizontal: spacing.lg,
-    color: colors.textPrimary,
     fontSize: 15,
   },
   errorText: {
-    color: colors.danger,
     fontSize: 13,
     lineHeight: 18,
   },
   primaryButton: {
     height: 52,
     borderRadius: radii.md,
-    backgroundColor: colors.accent,
     alignItems: 'center',
     justifyContent: 'center',
     marginTop: spacing.xs,
   },
   primaryButtonText: {
-    color: colors.black,
     fontSize: 16,
     fontWeight: '700',
     letterSpacing: -0.2,
@@ -529,7 +601,6 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.xs,
   },
   switchButtonText: {
-    color: colors.textSecondary,
     fontSize: 13,
     fontWeight: '500',
   },
@@ -542,10 +613,8 @@ const styles = StyleSheet.create({
   dividerLine: {
     flex: 1,
     height: 1,
-    backgroundColor: colors.border,
   },
   dividerText: {
-    color: colors.textTertiary,
     fontSize: 12,
     fontWeight: '600',
     letterSpacing: 0.8,
@@ -556,37 +625,30 @@ const styles = StyleSheet.create({
   oauthButton: {
     height: 52,
     borderRadius: radii.md,
-    backgroundColor: colors.surface,
     borderWidth: 1,
-    borderColor: colors.border,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: spacing.sm,
   },
   oauthButtonText: {
-    color: colors.textPrimary,
     fontSize: 15,
     fontWeight: '600',
   },
   guestButton: {
     height: 52,
     borderRadius: radii.md,
-    backgroundColor: colors.surface,
     borderWidth: 1,
-    borderColor: colors.accentBorder,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: spacing.sm,
   },
   guestButtonText: {
-    color: colors.accent,
     fontSize: 15,
     fontWeight: '600',
   },
   guestNote: {
-    color: colors.textTertiary,
     fontSize: 12,
     textAlign: 'center',
     marginTop: spacing.md,

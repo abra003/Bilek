@@ -2,8 +2,10 @@ import * as Haptics from 'expo-haptics';
 import { LinearGradient } from 'expo-linear-gradient';
 import {
   Archive,
+  Award,
   ChevronRight,
   Flame,
+  Lock,
   Sparkles,
   Trophy,
 } from 'lucide-react-native';
@@ -19,11 +21,12 @@ import {
 } from 'react-native';
 import { HeatmapCalendar } from '../components/HeatmapCalendar';
 import { WatchImage } from '../components/WatchImage';
-import { colors, radii, spacing } from '../constants/theme';
+import { radii, spacing } from '../constants/theme';
 import { STYLE_TAG_I18N_KEY } from '../constants/watches';
 import { useTheme } from '../contexts/ThemeContext';
 import type { StatsFilter, Watch, WristLog } from '../types';
 import { computeStreaks } from '../utils/date';
+import { computeMilestones } from '../utils/milestones';
 import {
   buildWatchCounts,
   computeBoxKeeper,
@@ -90,6 +93,14 @@ export function StatsScreen({
     () => computeHeatmapDays(watches, logs, 84),
     [watches, logs]
   );
+  const milestones = useMemo(
+    () => computeMilestones(watches, logs),
+    [watches, logs]
+  );
+  const unlockedMilestonesCount = useMemo(
+    () => milestones.filter((m) => m.unlocked).length,
+    [milestones]
+  );
 
   const { totalLogs, activeDays, longestStreak } = useMemo(() => {
     const validIds = new Set(watches.map((w) => w.id));
@@ -150,6 +161,7 @@ export function StatsScreen({
             refreshing={refreshing}
             onRefresh={handleRefresh}
             tintColor={palette.accent}
+            colors={[palette.accent]}
           />
         }
       >
@@ -158,7 +170,15 @@ export function StatsScreen({
         </Text>
 
         {/* Dönem Filtresi */}
-        <View style={styles.segmented}>
+        <View
+          style={[
+            styles.segmented,
+            {
+              backgroundColor: palette.surface,
+              borderColor: palette.border,
+            },
+          ]}
+        >
           {FILTER_OPTIONS.map((option) => {
             const active = filter === option;
             return (
@@ -170,13 +190,19 @@ export function StatsScreen({
                 }}
                 style={[
                   styles.segmentItem,
-                  active && styles.segmentItemActive,
+                  active && [
+                    styles.segmentItemActive,
+                    {
+                      backgroundColor: palette.surfaceElevated,
+                      borderColor: palette.accentBorder,
+                    },
+                  ],
                 ]}
               >
                 <Text
                   style={[
                     styles.segmentText,
-                    active && styles.segmentTextActive,
+                    { color: active ? palette.accent : palette.textSecondary },
                   ]}
                 >
                   {t(`stats.filters.${option}`)}
@@ -260,55 +286,120 @@ export function StatsScreen({
             }}
             style={({ pressed }) => [
               styles.wrappedWrap,
+              { borderColor: palette.accentBorder },
               pressed && styles.pressed,
             ]}
           >
             <LinearGradient
-              colors={['#2C2410', '#1A1A1F']}
+              colors={[palette.accentSoft, palette.surfaceElevated]}
               start={{ x: 0, y: 0 }}
               end={{ x: 1, y: 1 }}
               style={styles.wrappedCard}
             >
-              <View style={styles.wrappedIconWrap}>
-                <Sparkles color={colors.accent} size={22} strokeWidth={2.2} />
+              <View
+                style={[
+                  styles.wrappedIconWrap,
+                  {
+                    backgroundColor: palette.accentSoft,
+                    borderColor: palette.accentBorder,
+                  },
+                ]}
+              >
+                <Sparkles color={palette.accent} size={22} strokeWidth={2.2} />
               </View>
               <View style={styles.wrappedTextWrap}>
-                <Text style={styles.wrappedTitle}>{t('stats.wrappedCta')}</Text>
-                <Text style={styles.wrappedSub}>{t('stats.wrappedCtaSub')}</Text>
+                <Text
+                  style={[styles.wrappedTitle, { color: palette.textPrimary }]}
+                >
+                  {t('stats.wrappedCta')}
+                </Text>
+                <Text
+                  style={[styles.wrappedSub, { color: palette.textSecondary }]}
+                >
+                  {t('stats.wrappedCtaSub')}
+                </Text>
               </View>
-              <ChevronRight color={colors.accent} size={20} />
+              <ChevronRight color={palette.accent} size={20} />
             </LinearGradient>
           </Pressable>
         ) : null}
 
         {/* Özet KPI Kartları */}
         <View style={styles.kpiRow}>
-          <View style={styles.kpiCard}>
-            <Text style={styles.kpiValue}>{totalLogs}</Text>
-            <Text style={styles.kpiLabel}>{t('stats.totalLogs')}</Text>
+          <View
+            style={[
+              styles.kpiCard,
+              {
+                backgroundColor: palette.surface,
+                borderColor: palette.border,
+              },
+            ]}
+          >
+            <Text style={[styles.kpiValue, { color: palette.textPrimary }]}>
+              {totalLogs}
+            </Text>
+            <Text style={[styles.kpiLabel, { color: palette.textSecondary }]}>
+              {t('stats.totalLogs')}
+            </Text>
           </View>
-          <View style={styles.kpiCard}>
-            <Text style={styles.kpiValue}>{activeDays}</Text>
-            <Text style={styles.kpiLabel}>{t('stats.activeDays')}</Text>
+          <View
+            style={[
+              styles.kpiCard,
+              {
+                backgroundColor: palette.surface,
+                borderColor: palette.border,
+              },
+            ]}
+          >
+            <Text style={[styles.kpiValue, { color: palette.textPrimary }]}>
+              {activeDays}
+            </Text>
+            <Text style={[styles.kpiLabel, { color: palette.textSecondary }]}>
+              {t('stats.activeDays')}
+            </Text>
           </View>
-          <View style={styles.kpiCard}>
+          <View
+            style={[
+              styles.kpiCard,
+              {
+                backgroundColor: palette.surface,
+                borderColor: palette.border,
+              },
+            ]}
+          >
             <View style={styles.streakValueRow}>
-              <Flame color={colors.accent} size={18} strokeWidth={2.2} />
-              <Text style={styles.kpiValue}>{longestStreak}</Text>
+              <Flame color={palette.accent} size={18} strokeWidth={2.2} />
+              <Text style={[styles.kpiValue, { color: palette.textPrimary }]}>
+                {longestStreak}
+              </Text>
             </View>
-            <Text style={styles.kpiLabel}>{t('stats.longestStreak')}</Text>
+            <Text style={[styles.kpiLabel, { color: palette.textSecondary }]}>
+              {t('stats.longestStreak')}
+            </Text>
           </View>
         </View>
 
         {/* En Çok Takılan İlk 3 Saat */}
-        <View style={styles.sectionCard}>
+        <View
+          style={[
+            styles.sectionCard,
+            {
+              backgroundColor: palette.surface,
+              borderColor: palette.border,
+            },
+          ]}
+        >
           <View style={styles.sectionHeader}>
-            <Trophy color={colors.accent} size={18} strokeWidth={2.1} />
-            <Text style={styles.sectionTitle}>{t('stats.topThreeTitle')}</Text>
+            <Trophy color={palette.accent} size={18} strokeWidth={2.1} />
+            <Text style={[styles.sectionTitle, { color: palette.textPrimary }]}>
+              {t('stats.topThreeTitle')}
+            </Text>
           </View>
 
           {topThree.length === 0 ? (
-            <Text style={styles.emptyText}>{t('stats.emptyData')}</Text>
+            <Text style={[styles.emptyText, { color: palette.textSecondary }]}>
+              {t('stats.emptyData')}
+            </Text>
           ) : (
             <View style={styles.topList}>
               {topThree.map((item, idx) => (
@@ -316,13 +407,21 @@ export function StatsScreen({
                   <Text
                     style={[
                       styles.rank,
-                      idx === 0 && styles.rankGold,
+                      {
+                        color:
+                          idx === 0 ? palette.accent : palette.textSecondary,
+                      },
                     ]}
                   >
                     #{idx + 1}
                   </Text>
 
-                  <View style={styles.thumb}>
+                  <View
+                    style={[
+                      styles.thumb,
+                      { backgroundColor: palette.surfaceElevated },
+                    ]}
+                  >
                     <WatchImage
                       uri={item.watch.photo_url}
                       dialColor={item.watch.dial_color}
@@ -331,24 +430,43 @@ export function StatsScreen({
                   </View>
 
                   <View style={styles.topMeta}>
-                    <Text style={styles.topName} numberOfLines={1}>
+                    <Text
+                      style={[styles.topName, { color: palette.textPrimary }]}
+                      numberOfLines={1}
+                    >
                       {item.watch.brand
                         ? `${item.watch.brand} ${item.watch.name}`
                         : item.watch.name}
                     </Text>
-                    <View style={styles.barTrack}>
+                    <View
+                      style={[
+                        styles.barTrack,
+                        { backgroundColor: palette.surfaceElevated },
+                      ]}
+                    >
                       <View
                         style={[
                           styles.barFill,
-                          { width: `${Math.max(item.percentage, 6)}%` },
+                          {
+                            width: `${Math.max(item.percentage, 6)}%`,
+                            backgroundColor: palette.accent,
+                          },
                         ]}
                       />
                     </View>
                   </View>
 
                   <View style={styles.topCountCol}>
-                    <Text style={styles.topCount}>{item.count}x</Text>
-                    <Text style={styles.topPct}>%{item.percentage}</Text>
+                    <Text
+                      style={[styles.topCount, { color: palette.textPrimary }]}
+                    >
+                      {item.count}x
+                    </Text>
+                    <Text
+                      style={[styles.topPct, { color: palette.textSecondary }]}
+                    >
+                      %{item.percentage}
+                    </Text>
                   </View>
                 </View>
               ))}
@@ -358,19 +476,38 @@ export function StatsScreen({
 
         {/* Kutu Bekçisi */}
         {boxKeeper ? (
-          <View style={styles.sectionCard}>
+          <View
+            style={[
+              styles.sectionCard,
+              {
+                backgroundColor: palette.surface,
+                borderColor: palette.border,
+              },
+            ]}
+          >
             <View style={styles.sectionHeader}>
-              <Archive color={colors.textSecondary} size={18} strokeWidth={2} />
+              <Archive color={palette.textSecondary} size={18} strokeWidth={2} />
               <View>
-                <Text style={styles.sectionTitle}>
+                <Text
+                  style={[styles.sectionTitle, { color: palette.textPrimary }]}
+                >
                   {t('stats.boxKeeperTitle')}
                 </Text>
-                <Text style={styles.sectionSub}>{t('stats.boxKeeperSub')}</Text>
+                <Text
+                  style={[styles.sectionSub, { color: palette.textSecondary }]}
+                >
+                  {t('stats.boxKeeperSub')}
+                </Text>
               </View>
             </View>
 
             <View style={styles.boxKeeperRow}>
-              <View style={styles.boxKeeperThumb}>
+              <View
+                style={[
+                  styles.boxKeeperThumb,
+                  { backgroundColor: palette.surfaceElevated },
+                ]}
+              >
                 <WatchImage
                   uri={boxKeeper.watch.photo_url}
                   dialColor={boxKeeper.watch.dial_color}
@@ -379,14 +516,24 @@ export function StatsScreen({
               </View>
               <View style={styles.boxKeeperMeta}>
                 {boxKeeper.watch.brand ? (
-                  <Text style={styles.boxKeeperBrand}>
+                  <Text
+                    style={[styles.boxKeeperBrand, { color: palette.accent }]}
+                  >
                     {boxKeeper.watch.brand}
                   </Text>
                 ) : null}
-                <Text style={styles.boxKeeperName} numberOfLines={1}>
+                <Text
+                  style={[styles.boxKeeperName, { color: palette.textPrimary }]}
+                  numberOfLines={1}
+                >
                   {boxKeeper.watch.name}
                 </Text>
-                <Text style={styles.boxKeeperStat}>
+                <Text
+                  style={[
+                    styles.boxKeeperStat,
+                    { color: palette.textSecondary },
+                  ]}
+                >
                   {boxKeeper.count === 0
                     ? t('stats.neverWorn')
                     : `${boxKeeper.count} ${t('common.times')} • ${t(
@@ -400,6 +547,92 @@ export function StatsScreen({
 
         {/* Isı Haritası Takvimi */}
         <HeatmapCalendar days={heatmapDays} />
+
+        {/* Koleksiyon Rozetleri */}
+        <View
+          style={[
+            styles.sectionCard,
+            {
+              backgroundColor: palette.surface,
+              borderColor: palette.border,
+            },
+          ]}
+        >
+          <View style={styles.sectionHeader}>
+            <Award color={palette.accent} size={18} strokeWidth={2.1} />
+            <Text style={[styles.sectionTitle, { color: palette.textPrimary }]}>
+              {t('stats.milestonesTitle')}
+            </Text>
+            <Text
+              style={[
+                styles.milestonesSubText,
+                { color: palette.textSecondary },
+              ]}
+            >
+              {t('stats.milestonesSub', {
+                unlocked: unlockedMilestonesCount,
+                total: milestones.length,
+              })}
+            </Text>
+          </View>
+
+          <View style={styles.milestonesGrid}>
+            {milestones.map((m) => (
+              <View
+                key={m.id}
+                style={[
+                  styles.milestoneCard,
+                  {
+                    backgroundColor: m.unlocked
+                      ? palette.accentSoft
+                      : palette.surfaceElevated,
+                    borderColor: m.unlocked
+                      ? palette.accentBorder
+                      : palette.border,
+                    opacity: m.unlocked ? 1 : 0.72,
+                  },
+                ]}
+              >
+                <View style={styles.milestoneTop}>
+                  {m.unlocked ? (
+                    <Award
+                      color={palette.accent}
+                      size={16}
+                      strokeWidth={2.2}
+                    />
+                  ) : (
+                    <Lock color={palette.textTertiary} size={14} />
+                  )}
+                  <Text
+                    style={[
+                      styles.milestoneProgress,
+                      {
+                        color: m.unlocked
+                          ? palette.accent
+                          : palette.textTertiary,
+                      },
+                    ]}
+                  >
+                    {m.progressText}
+                  </Text>
+                </View>
+                <Text
+                  style={[
+                    styles.milestoneName,
+                    {
+                      color: m.unlocked
+                        ? palette.textPrimary
+                        : palette.textSecondary,
+                    },
+                  ]}
+                  numberOfLines={2}
+                >
+                  {t(`stats.milestones.${m.id}`)}
+                </Text>
+              </View>
+            ))}
+          </View>
+        </View>
       </ScrollView>
     </View>
   );
@@ -408,7 +641,6 @@ export function StatsScreen({
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: colors.background,
   },
   content: {
     paddingHorizontal: spacing.xl,
@@ -420,13 +652,11 @@ const styles = StyleSheet.create({
     fontSize: 28,
     fontWeight: '700',
     letterSpacing: -0.6,
-    color: colors.textPrimary,
   },
   wrappedWrap: {
     borderRadius: radii.xl,
     overflow: 'hidden',
     borderWidth: 1,
-    borderColor: colors.accentBorder,
   },
   wrappedCard: {
     flexDirection: 'row',
@@ -438,9 +668,7 @@ const styles = StyleSheet.create({
     width: 46,
     height: 46,
     borderRadius: 15,
-    backgroundColor: colors.accentSoft,
     borderWidth: 1,
-    borderColor: colors.accentBorder,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -450,20 +678,16 @@ const styles = StyleSheet.create({
   wrappedTitle: {
     fontSize: 16,
     fontWeight: '700',
-    color: colors.textPrimary,
   },
   wrappedSub: {
     fontSize: 13,
-    color: colors.textSecondary,
     marginTop: 2,
   },
   segmented: {
     flexDirection: 'row',
-    backgroundColor: colors.surface,
     borderRadius: radii.md,
     padding: 4,
     borderWidth: 1,
-    borderColor: colors.border,
   },
   segmentItem: {
     flex: 1,
@@ -472,17 +696,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   segmentItemActive: {
-    backgroundColor: colors.surfaceElevated,
     borderWidth: 1,
-    borderColor: colors.accentBorder,
   },
   segmentText: {
     fontSize: 13,
     fontWeight: '600',
-    color: colors.textSecondary,
-  },
-  segmentTextActive: {
-    color: colors.accent,
   },
   weeklyButton: {
     flexDirection: 'row',
@@ -533,10 +751,8 @@ const styles = StyleSheet.create({
   },
   kpiCard: {
     flex: 1,
-    backgroundColor: colors.surface,
     borderRadius: radii.lg,
     borderWidth: 1,
-    borderColor: colors.border,
     paddingVertical: spacing.lg,
     paddingHorizontal: spacing.sm,
     alignItems: 'center',
@@ -550,19 +766,15 @@ const styles = StyleSheet.create({
   kpiValue: {
     fontSize: 24,
     fontWeight: '700',
-    color: colors.textPrimary,
   },
   kpiLabel: {
     fontSize: 11,
     fontWeight: '600',
-    color: colors.textSecondary,
     textAlign: 'center',
   },
   sectionCard: {
-    backgroundColor: colors.surface,
     borderRadius: radii.xl,
     borderWidth: 1,
-    borderColor: colors.border,
     padding: spacing.lg,
     gap: spacing.md,
   },
@@ -574,16 +786,13 @@ const styles = StyleSheet.create({
   sectionTitle: {
     fontSize: 15,
     fontWeight: '700',
-    color: colors.textPrimary,
   },
   sectionSub: {
     fontSize: 12,
-    color: colors.textSecondary,
     marginTop: 1,
   },
   emptyText: {
     fontSize: 14,
-    color: colors.textSecondary,
     paddingVertical: spacing.sm,
   },
   topList: {
@@ -598,17 +807,12 @@ const styles = StyleSheet.create({
     width: 26,
     fontSize: 15,
     fontWeight: '700',
-    color: colors.textSecondary,
-  },
-  rankGold: {
-    color: colors.accent,
   },
   thumb: {
     width: 44,
     height: 44,
     borderRadius: 12,
     overflow: 'hidden',
-    backgroundColor: '#121216',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -623,18 +827,15 @@ const styles = StyleSheet.create({
   topName: {
     fontSize: 14,
     fontWeight: '600',
-    color: colors.textPrimary,
   },
   barTrack: {
     height: 6,
     borderRadius: 3,
-    backgroundColor: '#26262E',
     overflow: 'hidden',
   },
   barFill: {
     height: '100%',
     borderRadius: 3,
-    backgroundColor: colors.accent,
   },
   topCountCol: {
     alignItems: 'flex-end',
@@ -643,11 +844,9 @@ const styles = StyleSheet.create({
   topCount: {
     fontSize: 14,
     fontWeight: '700',
-    color: colors.textPrimary,
   },
   topPct: {
     fontSize: 11,
-    color: colors.textSecondary,
   },
   boxKeeperRow: {
     flexDirection: 'row',
@@ -659,7 +858,6 @@ const styles = StyleSheet.create({
     height: 60,
     borderRadius: 16,
     overflow: 'hidden',
-    backgroundColor: '#121216',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -670,20 +868,47 @@ const styles = StyleSheet.create({
   boxKeeperBrand: {
     fontSize: 11,
     fontWeight: '700',
-    color: colors.accent,
     letterSpacing: 0.4,
   },
   boxKeeperName: {
     fontSize: 16,
     fontWeight: '700',
-    color: colors.textPrimary,
   },
   boxKeeperStat: {
     fontSize: 13,
-    color: colors.textSecondary,
     marginTop: 2,
   },
   pressed: {
     opacity: 0.86,
+  },
+  milestonesSubText: {
+    marginLeft: 'auto',
+    fontSize: 12,
+    fontWeight: '600',
+  },
+  milestonesGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: spacing.sm,
+  },
+  milestoneCard: {
+    width: '48.5%',
+    borderRadius: radii.md,
+    borderWidth: 1,
+    padding: spacing.sm + 2,
+    gap: 6,
+  },
+  milestoneTop: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  milestoneProgress: {
+    fontSize: 11,
+    fontWeight: '700',
+  },
+  milestoneName: {
+    fontSize: 13,
+    fontWeight: '600',
   },
 });

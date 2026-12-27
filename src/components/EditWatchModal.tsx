@@ -1,7 +1,14 @@
 import * as Haptics from 'expo-haptics';
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
-import { Camera, ImagePlus, Star, X } from 'lucide-react-native';
+import {
+  Camera,
+  ChevronDown,
+  ChevronUp,
+  ImagePlus,
+  Star,
+  X,
+} from 'lucide-react-native';
 import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -17,13 +24,14 @@ import {
   TextInput,
   View,
 } from 'react-native';
-import { colors, radii, spacing } from '../constants/theme';
+import { radii, spacing } from '../constants/theme';
 import {
   COMPLICATIONS,
   COMPLICATION_I18N_KEY,
   STYLE_TAGS,
   STYLE_TAG_I18N_KEY,
 } from '../constants/watches';
+import { useTheme } from '../contexts/ThemeContext';
 import type {
   Complication,
   StyleTag,
@@ -50,6 +58,9 @@ export function EditWatchModal({
   onSave,
 }: EditWatchModalProps) {
   const { t } = useTranslation();
+  const { palette } = useTheme();
+  const accentButtonTextColor =
+    palette.mode === 'dark' ? palette.black : palette.white;
 
   const [brand, setBrand] = useState('');
   const [name, setName] = useState('');
@@ -58,6 +69,17 @@ export function EditWatchModal({
   const [dialColor, setDialColor] = useState<string | null>(null);
   const [styleTag, setStyleTag] = useState<StyleTag>('Günlük');
   const [complications, setComplications] = useState<Complication[]>([]);
+  const [complicationsExpanded, setComplicationsExpanded] = useState(false);
+  const [dialColorExpanded, setDialColorExpanded] = useState(false);
+  const [lastServiceDate, setLastServiceDate] = useState('');
+  const [serviceIntervalMonths, setServiceIntervalMonths] = useState<
+    number | null
+  >(null);
+  const [purchaseDate, setPurchaseDate] = useState('');
+  const [purchasePrice, setPurchasePrice] = useState('');
+  const [purchaseCurrency, setPurchaseCurrency] = useState('TRY');
+  const [serviceExpanded, setServiceExpanded] = useState(false);
+  const [purchaseExpanded, setPurchaseExpanded] = useState(false);
   const [photos, setPhotos] = useState<string[]>([]);
   const [defaultPhoto, setDefaultPhoto] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -72,6 +94,19 @@ export function EditWatchModal({
     setDialColor(watch.dial_color);
     setStyleTag(watch.style_tag);
     setComplications(watch.complications ?? []);
+    setComplicationsExpanded(false);
+    setDialColorExpanded(false);
+    setLastServiceDate(watch.last_service_date ?? '');
+    setServiceIntervalMonths(watch.service_interval_months ?? null);
+    setPurchaseDate(watch.purchase_date ?? '');
+    setPurchasePrice(
+      watch.purchase_price !== null && watch.purchase_price !== undefined
+        ? String(watch.purchase_price)
+        : ''
+    );
+    setPurchaseCurrency(watch.purchase_currency ?? 'TRY');
+    setServiceExpanded(false);
+    setPurchaseExpanded(false);
     setPhotos(watch.photos ?? (watch.photo_url ? [watch.photo_url] : []));
     setDefaultPhoto(watch.photo_url);
     setSaving(false);
@@ -187,6 +222,13 @@ export function EditWatchModal({
       return;
     }
 
+    const normalizedPrice = purchasePrice.trim().replace(',', '.');
+    const rawNumber = normalizedPrice ? Number(normalizedPrice) : NaN;
+    const parsedPrice =
+      normalizedPrice && Number.isFinite(rawNumber) && rawNumber >= 0
+        ? rawNumber
+        : null;
+
     setSaving(true);
     try {
       await onSave(watch.id, {
@@ -197,6 +239,11 @@ export function EditWatchModal({
         dial_color: dialColor ? dialColor.toUpperCase() : null,
         style_tag: styleTag,
         complications,
+        last_service_date: lastServiceDate.trim() || null,
+        service_interval_months: serviceIntervalMonths,
+        purchase_date: purchaseDate.trim() || null,
+        purchase_price: parsedPrice,
+        purchase_currency: purchaseCurrency,
         photo_url: defaultPhoto,
         photos,
       });
@@ -216,25 +263,48 @@ export function EditWatchModal({
       transparent
       onRequestClose={handleClose}
     >
-      <View style={styles.backdrop}>
+      <View style={[styles.backdrop, { backgroundColor: palette.overlay }]}>
         <KeyboardAvoidingView
           behavior={Platform.OS === 'ios' ? 'padding' : undefined}
           style={styles.sheetWrapper}
         >
-          <View style={styles.sheet}>
-            <View style={styles.handle} />
+          <View
+            style={[
+              styles.sheet,
+              {
+                backgroundColor: palette.surface,
+                borderColor: palette.border,
+              },
+            ]}
+          >
+            <View
+              style={[
+                styles.handle,
+                { backgroundColor: palette.textTertiary, opacity: 0.4 },
+              ]}
+            />
 
-            <View style={styles.header}>
-              <Text style={styles.title}>{t('collection.editModalTitle')}</Text>
+            <View
+              style={[
+                styles.header,
+                { borderBottomColor: palette.border },
+              ]}
+            >
+              <Text style={[styles.title, { color: palette.textPrimary }]}>
+                {t('collection.editModalTitle')}
+              </Text>
               <Pressable
                 onPress={handleClose}
                 hitSlop={10}
+                accessibilityRole="button"
+                accessibilityLabel={t('common.close')}
                 style={({ pressed }) => [
                   styles.closeBtn,
+                  { backgroundColor: palette.background },
                   pressed && styles.pressed,
                 ]}
               >
-                <X color={colors.textSecondary} size={20} />
+                <X color={palette.textSecondary} size={20} />
               </Pressable>
             </View>
 
@@ -244,7 +314,9 @@ export function EditWatchModal({
               contentContainerStyle={styles.scrollBody}
             >
               {/* Çoklu Fotoğraf Galerisi & Varsayılan Seçimi */}
-              <Text style={styles.sectionLabel}>
+              <Text
+                style={[styles.sectionLabel, { color: palette.textSecondary }]}
+              >
                 {`${t('collection.photosLabel')} (${photos.length}/${MAX_PHOTOS_PER_WATCH})`}
               </Text>
 
@@ -262,7 +334,11 @@ export function EditWatchModal({
                         onPress={() => handleSetDefault(uri)}
                         style={[
                           styles.galleryItem,
-                          isDefault && styles.galleryItemDefault,
+                          {
+                            backgroundColor: palette.background,
+                            borderColor: palette.border,
+                          },
+                          isDefault && { borderColor: palette.accent },
                         ]}
                       >
                         <Image
@@ -277,26 +353,37 @@ export function EditWatchModal({
                             handleRemovePhoto(uri);
                           }}
                           hitSlop={6}
-                          style={styles.removePhotoBtn}
+                          accessibilityRole="button"
+                          accessibilityLabel={t('collection.removePhoto')}
+                          style={[
+                            styles.removePhotoBtn,
+                            { backgroundColor: palette.overlay },
+                          ]}
                         >
-                          <X color={colors.white} size={13} />
+                          <X color={palette.white} size={13} />
                         </Pressable>
 
                         <View
                           style={[
                             styles.defaultBadge,
-                            isDefault && styles.defaultBadgeActive,
+                            { backgroundColor: palette.overlay },
+                            isDefault && { backgroundColor: palette.accent },
                           ]}
                         >
                           <Star
-                            color={isDefault ? colors.black : colors.textPrimary}
-                            fill={isDefault ? colors.black : 'transparent'}
+                            color={
+                              isDefault ? accentButtonTextColor : palette.white
+                            }
+                            fill={
+                              isDefault ? accentButtonTextColor : 'transparent'
+                            }
                             size={11}
                           />
                           <Text
                             style={[
                               styles.defaultBadgeText,
-                              isDefault && styles.defaultBadgeTextActive,
+                              { color: palette.white },
+                              isDefault && { color: accentButtonTextColor },
                             ]}
                           >
                             {isDefault
@@ -315,12 +402,18 @@ export function EditWatchModal({
                   onPress={() => void pickImage('camera')}
                   style={({ pressed }) => [
                     styles.photoActionBtn,
+                    {
+                      backgroundColor: palette.background,
+                      borderColor: palette.accentBorder,
+                    },
                     photos.length >= MAX_PHOTOS_PER_WATCH && { opacity: 0.45 },
                     pressed && styles.pressed,
                   ]}
                 >
-                  <Camera color={colors.accent} size={18} />
-                  <Text style={styles.photoActionText}>
+                  <Camera color={palette.accent} size={18} />
+                  <Text
+                    style={[styles.photoActionText, { color: palette.accent }]}
+                  >
                     {t('collection.takePhoto')}
                   </Text>
                 </Pressable>
@@ -329,12 +422,18 @@ export function EditWatchModal({
                   onPress={() => void pickImage('gallery')}
                   style={({ pressed }) => [
                     styles.photoActionBtn,
+                    {
+                      backgroundColor: palette.background,
+                      borderColor: palette.accentBorder,
+                    },
                     photos.length >= MAX_PHOTOS_PER_WATCH && { opacity: 0.45 },
                     pressed && styles.pressed,
                   ]}
                 >
-                  <ImagePlus color={colors.accent} size={18} />
-                  <Text style={styles.photoActionText}>
+                  <ImagePlus color={palette.accent} size={18} />
+                  <Text
+                    style={[styles.photoActionText, { color: palette.accent }]}
+                  >
                     {t('collection.pickGallery')}
                   </Text>
                 </Pressable>
@@ -342,63 +441,101 @@ export function EditWatchModal({
 
               {/* Takma Ad */}
               <View style={styles.field}>
-                <Text style={styles.sectionLabel}>
+                <Text
+                  style={[styles.sectionLabel, { color: palette.textSecondary }]}
+                >
                   {t('collection.nicknameLabel')}
                 </Text>
                 <TextInput
-                  style={styles.input}
+                  style={[
+                    styles.input,
+                    {
+                      backgroundColor: palette.background,
+                      borderColor: palette.border,
+                      color: palette.textPrimary,
+                    },
+                  ]}
                   value={nickname}
                   onChangeText={setNickname}
                   placeholder={t('collection.nicknamePlaceholder')}
-                  placeholderTextColor={colors.textTertiary}
+                  placeholderTextColor={palette.textTertiary}
                 />
               </View>
 
               {/* Marka & İsim */}
               <View style={styles.field}>
-                <Text style={styles.sectionLabel}>
+                <Text
+                  style={[styles.sectionLabel, { color: palette.textSecondary }]}
+                >
                   {t('collection.brandLabel')}
                 </Text>
                 <TextInput
-                  style={styles.input}
+                  style={[
+                    styles.input,
+                    {
+                      backgroundColor: palette.background,
+                      borderColor: palette.border,
+                      color: palette.textPrimary,
+                    },
+                  ]}
                   value={brand}
                   onChangeText={setBrand}
                   placeholder={t('collection.brandPlaceholder')}
-                  placeholderTextColor={colors.textTertiary}
+                  placeholderTextColor={palette.textTertiary}
                 />
               </View>
 
               <View style={styles.field}>
-                <Text style={styles.sectionLabel}>
+                <Text
+                  style={[styles.sectionLabel, { color: palette.textSecondary }]}
+                >
                   {t('collection.nameLabel')}
                 </Text>
                 <TextInput
-                  style={styles.input}
+                  style={[
+                    styles.input,
+                    {
+                      backgroundColor: palette.background,
+                      borderColor: palette.border,
+                      color: palette.textPrimary,
+                    },
+                  ]}
                   value={name}
                   onChangeText={setName}
                   placeholder={t('collection.namePlaceholder')}
-                  placeholderTextColor={colors.textTertiary}
+                  placeholderTextColor={palette.textTertiary}
                 />
               </View>
 
               {/* Referans Numarası */}
               <View style={styles.field}>
-                <Text style={styles.sectionLabel}>
+                <Text
+                  style={[styles.sectionLabel, { color: palette.textSecondary }]}
+                >
                   {t('collection.referenceLabel')}
                 </Text>
                 <TextInput
-                  style={styles.input}
+                  style={[
+                    styles.input,
+                    {
+                      backgroundColor: palette.background,
+                      borderColor: palette.border,
+                      color: palette.textPrimary,
+                    },
+                  ]}
                   value={referenceNumber}
                   onChangeText={setReferenceNumber}
                   placeholder={t('collection.referencePlaceholder')}
-                  placeholderTextColor={colors.textTertiary}
+                  placeholderTextColor={palette.textTertiary}
                   autoCapitalize="characters"
                 />
               </View>
 
               {/* Stil Etiketi */}
               <View style={styles.field}>
-                <Text style={styles.sectionLabel}>
+                <Text
+                  style={[styles.sectionLabel, { color: palette.textSecondary }]}
+                >
                   {t('collection.styleLabel')}
                 </Text>
                 <View style={styles.styleRow}>
@@ -413,14 +550,22 @@ export function EditWatchModal({
                         }}
                         style={({ pressed }) => [
                           styles.stylePill,
-                          active && styles.stylePillActive,
+                          {
+                            backgroundColor: palette.background,
+                            borderColor: palette.border,
+                          },
+                          active && {
+                            backgroundColor: palette.accentSoft,
+                            borderColor: palette.accent,
+                          },
                           pressed && styles.pressed,
                         ]}
                       >
                         <Text
                           style={[
                             styles.stylePillText,
-                            active && styles.stylePillTextActive,
+                            { color: palette.textSecondary },
+                            active && { color: palette.accent },
                           ]}
                         >
                           {t(STYLE_TAG_I18N_KEY[tag])}
@@ -431,60 +576,443 @@ export function EditWatchModal({
                 </View>
               </View>
 
-              {/* Komplikasyonlar (Çoklu Seçim) */}
+              {/* Komplikasyonlar (Daraltılabilir) */}
               <View style={styles.field}>
-                <Text style={styles.sectionLabel}>
-                  {t('collection.complicationsLabel')}
-                </Text>
-                <View style={styles.styleRow}>
-                  {COMPLICATIONS.map((comp) => {
-                    const active = complications.includes(comp);
-                    return (
-                      <Pressable
-                        key={comp}
-                        onPress={() => toggleComplication(comp)}
-                        style={({ pressed }) => [
-                          styles.stylePill,
-                          active && styles.stylePillActive,
-                          pressed && styles.pressed,
+                <Pressable
+                  onPress={() => {
+                    void Haptics.selectionAsync();
+                    setComplicationsExpanded((prev) => !prev);
+                  }}
+                  accessibilityRole="button"
+                  accessibilityState={{ expanded: complicationsExpanded }}
+                  style={({ pressed }) => [
+                    styles.collapsibleHeader,
+                    {
+                      backgroundColor: palette.background,
+                      borderColor: palette.border,
+                    },
+                    pressed && styles.pressed,
+                  ]}
+                >
+                  <Text
+                    style={[
+                      styles.collapsibleTitle,
+                      { color: palette.textSecondary },
+                    ]}
+                  >
+                    {t('collection.complicationsLabel')}
+                  </Text>
+                  <View style={styles.collapsibleRight}>
+                    {complications.length > 0 ? (
+                      <View
+                        style={[
+                          styles.countBadge,
+                          {
+                            backgroundColor: palette.accentSoft,
+                            borderColor: palette.accentBorder,
+                          },
                         ]}
                       >
                         <Text
                           style={[
-                            styles.stylePillText,
-                            active && styles.stylePillTextActive,
+                            styles.countBadgeText,
+                            { color: palette.accent },
                           ]}
                         >
-                          {t(COMPLICATION_I18N_KEY[comp])}
+                          {complications.length}
                         </Text>
-                      </Pressable>
-                    );
-                  })}
-                </View>
+                      </View>
+                    ) : null}
+                    {complicationsExpanded ? (
+                      <ChevronUp color={palette.textSecondary} size={18} />
+                    ) : (
+                      <ChevronDown color={palette.textSecondary} size={18} />
+                    )}
+                  </View>
+                </Pressable>
+
+                {complicationsExpanded ? (
+                  <View style={[styles.styleRow, styles.collapsibleBody]}>
+                    {COMPLICATIONS.map((comp) => {
+                      const active = complications.includes(comp);
+                      return (
+                        <Pressable
+                          key={comp}
+                          onPress={() => toggleComplication(comp)}
+                          style={({ pressed }) => [
+                            styles.stylePill,
+                            {
+                              backgroundColor: palette.background,
+                              borderColor: palette.border,
+                            },
+                            active && {
+                              backgroundColor: palette.accentSoft,
+                              borderColor: palette.accent,
+                            },
+                            pressed && styles.pressed,
+                          ]}
+                        >
+                          <Text
+                            style={[
+                              styles.stylePillText,
+                              { color: palette.textSecondary },
+                              active && { color: palette.accent },
+                            ]}
+                          >
+                            {t(COMPLICATION_I18N_KEY[comp])}
+                          </Text>
+                        </Pressable>
+                      );
+                    })}
+                  </View>
+                ) : null}
               </View>
 
-              {/* Kadran Rengi (Palet + Özel Hex) */}
+              {/* Kadran Rengi (Daraltılabilir) */}
               <View style={styles.field}>
-                <Text style={styles.sectionLabel}>
-                  {t('collection.dialColorLabel')}
-                </Text>
-                <DialColorPicker value={dialColor} onChange={setDialColor} />
+                <Pressable
+                  onPress={() => {
+                    void Haptics.selectionAsync();
+                    setDialColorExpanded((prev) => !prev);
+                  }}
+                  accessibilityRole="button"
+                  accessibilityState={{ expanded: dialColorExpanded }}
+                  style={({ pressed }) => [
+                    styles.collapsibleHeader,
+                    {
+                      backgroundColor: palette.background,
+                      borderColor: palette.border,
+                    },
+                    pressed && styles.pressed,
+                  ]}
+                >
+                  <Text
+                    style={[
+                      styles.collapsibleTitle,
+                      { color: palette.textSecondary },
+                    ]}
+                  >
+                    {t('collection.dialColorLabel')}
+                  </Text>
+                  <View style={styles.collapsibleRight}>
+                    {dialColor ? (
+                      <View style={styles.colorSummary}>
+                        <View
+                          style={[
+                            styles.colorSummaryDot,
+                            {
+                              backgroundColor: dialColor,
+                              borderColor: palette.border,
+                            },
+                          ]}
+                        />
+                        <Text
+                          style={[
+                            styles.colorSummaryText,
+                            { color: palette.textSecondary },
+                          ]}
+                        >
+                          {dialColor.toUpperCase()}
+                        </Text>
+                      </View>
+                    ) : null}
+                    {dialColorExpanded ? (
+                      <ChevronUp color={palette.textSecondary} size={18} />
+                    ) : (
+                      <ChevronDown color={palette.textSecondary} size={18} />
+                    )}
+                  </View>
+                </Pressable>
+
+                {dialColorExpanded ? (
+                  <View style={styles.collapsibleBody}>
+                    <DialColorPicker value={dialColor} onChange={setDialColor} />
+                  </View>
+                ) : null}
+              </View>
+
+              {/* Bakım & Servis (Daraltılabilir) */}
+              <View style={styles.field}>
+                <Pressable
+                  onPress={() => {
+                    void Haptics.selectionAsync();
+                    setServiceExpanded((prev) => !prev);
+                  }}
+                  accessibilityRole="button"
+                  accessibilityState={{ expanded: serviceExpanded }}
+                  style={({ pressed }) => [
+                    styles.collapsibleHeader,
+                    {
+                      backgroundColor: palette.background,
+                      borderColor: palette.border,
+                    },
+                    pressed && styles.pressed,
+                  ]}
+                >
+                  <Text
+                    style={[
+                      styles.collapsibleTitle,
+                      { color: palette.textSecondary },
+                    ]}
+                  >
+                    {t('collection.serviceSection')}
+                  </Text>
+                  <View style={styles.collapsibleRight}>
+                    {serviceExpanded ? (
+                      <ChevronUp color={palette.textSecondary} size={18} />
+                    ) : (
+                      <ChevronDown color={palette.textSecondary} size={18} />
+                    )}
+                  </View>
+                </Pressable>
+
+                {serviceExpanded ? (
+                  <View style={styles.collapsibleBody}>
+                    <View style={styles.subField}>
+                      <Text
+                        style={[
+                          styles.sectionLabel,
+                          { color: palette.textSecondary },
+                        ]}
+                      >
+                        {t('collection.lastServiceLabel')}
+                      </Text>
+                      <TextInput
+                        style={[
+                          styles.input,
+                          {
+                            backgroundColor: palette.background,
+                            borderColor: palette.border,
+                            color: palette.textPrimary,
+                          },
+                        ]}
+                        value={lastServiceDate}
+                        onChangeText={setLastServiceDate}
+                        placeholder="YYYY-MM-DD"
+                        placeholderTextColor={palette.textTertiary}
+                        autoCapitalize="none"
+                        autoCorrect={false}
+                        maxLength={10}
+                      />
+                    </View>
+
+                    <View style={styles.styleRow}>
+                      {(
+                        [
+                          { value: null, label: t('collection.serviceNone') },
+                          { value: 24, label: t('collection.service2Years') },
+                          { value: 60, label: t('collection.service5Years') },
+                        ] as const
+                      ).map((option) => {
+                        const active = serviceIntervalMonths === option.value;
+                        return (
+                          <Pressable
+                            key={String(option.value)}
+                            onPress={() => {
+                              void Haptics.selectionAsync();
+                              setServiceIntervalMonths(option.value);
+                            }}
+                            style={({ pressed }) => [
+                              styles.stylePill,
+                              {
+                                backgroundColor: palette.background,
+                                borderColor: palette.border,
+                              },
+                              active && {
+                                backgroundColor: palette.accentSoft,
+                                borderColor: palette.accent,
+                              },
+                              pressed && styles.pressed,
+                            ]}
+                          >
+                            <Text
+                              style={[
+                                styles.stylePillText,
+                                { color: palette.textSecondary },
+                                active && { color: palette.accent },
+                              ]}
+                            >
+                              {option.label}
+                            </Text>
+                          </Pressable>
+                        );
+                      })}
+                    </View>
+                  </View>
+                ) : null}
+              </View>
+
+              {/* Satın Alma Bilgileri (Daraltılabilir) */}
+              <View style={styles.field}>
+                <Pressable
+                  onPress={() => {
+                    void Haptics.selectionAsync();
+                    setPurchaseExpanded((prev) => !prev);
+                  }}
+                  accessibilityRole="button"
+                  accessibilityState={{ expanded: purchaseExpanded }}
+                  style={({ pressed }) => [
+                    styles.collapsibleHeader,
+                    {
+                      backgroundColor: palette.background,
+                      borderColor: palette.border,
+                    },
+                    pressed && styles.pressed,
+                  ]}
+                >
+                  <Text
+                    style={[
+                      styles.collapsibleTitle,
+                      { color: palette.textSecondary },
+                    ]}
+                  >
+                    {t('collection.purchaseSection')}
+                  </Text>
+                  <View style={styles.collapsibleRight}>
+                    {purchaseExpanded ? (
+                      <ChevronUp color={palette.textSecondary} size={18} />
+                    ) : (
+                      <ChevronDown color={palette.textSecondary} size={18} />
+                    )}
+                  </View>
+                </Pressable>
+
+                {purchaseExpanded ? (
+                  <View style={styles.collapsibleBody}>
+                    <View style={styles.subField}>
+                      <Text
+                        style={[
+                          styles.sectionLabel,
+                          { color: palette.textSecondary },
+                        ]}
+                      >
+                        {t('collection.purchaseDateLabel')}
+                      </Text>
+                      <TextInput
+                        style={[
+                          styles.input,
+                          {
+                            backgroundColor: palette.background,
+                            borderColor: palette.border,
+                            color: palette.textPrimary,
+                          },
+                        ]}
+                        value={purchaseDate}
+                        onChangeText={setPurchaseDate}
+                        placeholder="YYYY-MM-DD"
+                        placeholderTextColor={palette.textTertiary}
+                        autoCapitalize="none"
+                        autoCorrect={false}
+                        maxLength={10}
+                      />
+                    </View>
+
+                    <View style={styles.subField}>
+                      <Text
+                        style={[
+                          styles.sectionLabel,
+                          { color: palette.textSecondary },
+                        ]}
+                      >
+                        {t('collection.purchasePriceLabel')}
+                      </Text>
+                      <TextInput
+                        style={[
+                          styles.input,
+                          {
+                            backgroundColor: palette.background,
+                            borderColor: palette.border,
+                            color: palette.textPrimary,
+                          },
+                        ]}
+                        value={purchasePrice}
+                        onChangeText={setPurchasePrice}
+                        placeholder="0"
+                        placeholderTextColor={palette.textTertiary}
+                        keyboardType="decimal-pad"
+                      />
+                    </View>
+
+                    <View>
+                      <Text
+                        style={[
+                          styles.sectionLabel,
+                          { color: palette.textSecondary },
+                        ]}
+                      >
+                        {t('collection.purchaseCurrencyLabel')}
+                      </Text>
+                      <View style={styles.styleRow}>
+                        {(['TRY', 'USD', 'EUR'] as const).map((currency) => {
+                          const active = purchaseCurrency === currency;
+                          return (
+                            <Pressable
+                              key={currency}
+                              onPress={() => {
+                                void Haptics.selectionAsync();
+                                setPurchaseCurrency(currency);
+                              }}
+                              style={({ pressed }) => [
+                                styles.stylePill,
+                                {
+                                  backgroundColor: palette.background,
+                                  borderColor: palette.border,
+                                },
+                                active && {
+                                  backgroundColor: palette.accentSoft,
+                                  borderColor: palette.accent,
+                                },
+                                pressed && styles.pressed,
+                              ]}
+                            >
+                              <Text
+                                style={[
+                                  styles.stylePillText,
+                                  { color: palette.textSecondary },
+                                  active && { color: palette.accent },
+                                ]}
+                              >
+                                {currency}
+                              </Text>
+                            </Pressable>
+                          );
+                        })}
+                      </View>
+                    </View>
+                  </View>
+                ) : null}
               </View>
             </ScrollView>
 
-            <View style={styles.footer}>
+            <View
+              style={[
+                styles.footer,
+                {
+                  borderTopColor: palette.border,
+                  backgroundColor: palette.surface,
+                },
+              ]}
+            >
               <Pressable
                 onPress={handleSave}
                 disabled={saving}
                 style={({ pressed }) => [
                   styles.saveButton,
+                  { backgroundColor: palette.accent },
                   (pressed || saving) && styles.pressed,
                 ]}
               >
                 {saving ? (
-                  <ActivityIndicator color={colors.black} />
+                  <ActivityIndicator color={accentButtonTextColor} />
                 ) : (
-                  <Text style={styles.saveButtonText}>{t('common.save')}</Text>
+                  <Text
+                    style={[
+                      styles.saveButtonText,
+                      { color: accentButtonTextColor },
+                    ]}
+                  >
+                    {t('common.save')}
+                  </Text>
                 )}
               </Pressable>
             </View>
@@ -503,25 +1031,21 @@ export function EditWatchModal({
 const styles = StyleSheet.create({
   backdrop: {
     flex: 1,
-    backgroundColor: colors.overlay,
     justifyContent: 'flex-end',
   },
   sheetWrapper: {
     maxHeight: '92%',
   },
   sheet: {
-    backgroundColor: colors.surface,
     borderTopLeftRadius: radii.xxl,
     borderTopRightRadius: radii.xxl,
     borderTopWidth: 1,
-    borderColor: colors.border,
     maxHeight: '100%',
   },
   handle: {
     width: 38,
     height: 4,
     borderRadius: 2,
-    backgroundColor: 'rgba(255,255,255,0.2)',
     alignSelf: 'center',
     marginTop: spacing.sm,
   },
@@ -533,18 +1057,15 @@ const styles = StyleSheet.create({
     paddingTop: spacing.md,
     paddingBottom: spacing.md,
     borderBottomWidth: 1,
-    borderBottomColor: colors.border,
   },
   title: {
     fontSize: 18,
     fontWeight: '700',
-    color: colors.textPrimary,
   },
   closeBtn: {
     width: 34,
     height: 34,
     borderRadius: 17,
-    backgroundColor: colors.background,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -556,7 +1077,6 @@ const styles = StyleSheet.create({
   sectionLabel: {
     fontSize: 12,
     fontWeight: '600',
-    color: colors.textSecondary,
     letterSpacing: 0.4,
     marginBottom: spacing.sm,
   },
@@ -569,13 +1089,8 @@ const styles = StyleSheet.create({
     height: 106,
     borderRadius: radii.lg,
     overflow: 'hidden',
-    backgroundColor: colors.background,
     borderWidth: 1.5,
-    borderColor: colors.border,
     position: 'relative',
-  },
-  galleryItemDefault: {
-    borderColor: colors.accent,
   },
   galleryImg: {
     width: '100%',
@@ -588,7 +1103,6 @@ const styles = StyleSheet.create({
     width: 22,
     height: 22,
     borderRadius: 11,
-    backgroundColor: 'rgba(0,0,0,0.75)',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -598,7 +1112,6 @@ const styles = StyleSheet.create({
     right: 6,
     bottom: 6,
     borderRadius: radii.pill,
-    backgroundColor: 'rgba(13,13,15,0.82)',
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
@@ -606,16 +1119,9 @@ const styles = StyleSheet.create({
     paddingVertical: 4,
     paddingHorizontal: 6,
   },
-  defaultBadgeActive: {
-    backgroundColor: colors.accent,
-  },
   defaultBadgeText: {
     fontSize: 10,
     fontWeight: '700',
-    color: colors.textPrimary,
-  },
-  defaultBadgeTextActive: {
-    color: colors.black,
   },
   photoBtnRow: {
     flexDirection: 'row',
@@ -626,30 +1132,27 @@ const styles = StyleSheet.create({
     flex: 1,
     height: 48,
     borderRadius: radii.md,
-    backgroundColor: colors.background,
     borderWidth: 1,
-    borderColor: colors.accentBorder,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: spacing.sm,
   },
   photoActionText: {
-    color: colors.accent,
     fontSize: 14,
     fontWeight: '600',
   },
   field: {
     marginBottom: spacing.lg,
   },
+  subField: {
+    marginBottom: spacing.md,
+  },
   input: {
     height: 48,
     borderRadius: radii.md,
-    backgroundColor: colors.background,
     borderWidth: 1,
-    borderColor: colors.border,
     paddingHorizontal: spacing.lg,
-    color: colors.textPrimary,
     fontSize: 15,
   },
   styleRow: {
@@ -661,39 +1164,76 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.lg,
     paddingVertical: 9,
     borderRadius: radii.pill,
-    backgroundColor: colors.background,
     borderWidth: 1,
-    borderColor: colors.border,
-  },
-  stylePillActive: {
-    backgroundColor: colors.accentSoft,
-    borderColor: colors.accent,
   },
   stylePillText: {
     fontSize: 13,
     fontWeight: '600',
-    color: colors.textSecondary,
   },
-  stylePillTextActive: {
-    color: colors.accent,
+  collapsibleHeader: {
+    minHeight: 48,
+    borderRadius: radii.md,
+    borderWidth: 1,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.sm,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  collapsibleTitle: {
+    fontSize: 13,
+    fontWeight: '600',
+    letterSpacing: 0.3,
+  },
+  collapsibleRight: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+  },
+  countBadge: {
+    minWidth: 22,
+    height: 22,
+    borderRadius: 11,
+    borderWidth: 1,
+    paddingHorizontal: 6,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  countBadgeText: {
+    fontSize: 12,
+    fontWeight: '700',
+  },
+  colorSummary: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  colorSummaryDot: {
+    width: 14,
+    height: 14,
+    borderRadius: 7,
+    borderWidth: 1,
+  },
+  colorSummaryText: {
+    fontSize: 12,
+    fontWeight: '600',
+  },
+  collapsibleBody: {
+    marginTop: spacing.sm,
   },
   footer: {
     paddingHorizontal: spacing.xl,
     paddingTop: spacing.md,
     paddingBottom: Platform.OS === 'ios' ? spacing.xxxl : spacing.xl,
     borderTopWidth: 1,
-    borderTopColor: colors.border,
-    backgroundColor: colors.surface,
   },
   saveButton: {
     height: 52,
     borderRadius: radii.md,
-    backgroundColor: colors.accent,
     alignItems: 'center',
     justifyContent: 'center',
   },
   saveButtonText: {
-    color: colors.black,
     fontSize: 16,
     fontWeight: '700',
   },

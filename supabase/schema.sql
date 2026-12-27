@@ -12,6 +12,12 @@ create table if not exists public.watches (
   dial_color text check (dial_color is null or dial_color ~ '^#[0-9A-Fa-f]{6}$'),
   style_tag text not null check (style_tag in ('Günlük', 'Spor', 'Dalgıç', 'Klasik', 'Dijital', 'Pilot', 'Kronograf', 'GMT', 'Dress', 'Arazi', 'Lüks Spor', 'Akıllı')),
   complications text[] not null default '{}',
+  is_wishlist boolean not null default false,
+  last_service_date date,
+  service_interval_months integer,
+  purchase_date date,
+  purchase_price numeric,
+  purchase_currency text default 'TRY',
   photo_url text,
   photos text[] not null default '{}',
   created_at timestamptz not null default now()
@@ -26,6 +32,7 @@ create table if not exists public.wrist_logs (
   watch_id uuid not null references public.watches(id) on delete cascade,
   logged_date date not null default current_date,
   is_backdated boolean not null default false,
+  note text,
   created_at timestamptz not null default now(),
   unique (user_id, watch_id, logged_date)
 );

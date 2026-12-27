@@ -10,7 +10,8 @@ import {
   Text,
   View,
 } from 'react-native';
-import { colors, radii, spacing } from '../constants/theme';
+import { radii, spacing } from '../constants/theme';
+import { useTheme } from '../contexts/ThemeContext';
 import type { AppErrorInfo } from '../utils/error';
 
 interface ErrorModalOverlayProps {
@@ -28,6 +29,7 @@ export function ErrorModalOverlay({
   onDismiss,
 }: ErrorModalOverlayProps) {
   const { t } = useTranslation();
+  const { palette } = useTheme();
 
   useEffect(() => {
     if (error) {
@@ -43,32 +45,66 @@ export function ErrorModalOverlay({
   };
 
   return (
-    <View style={styles.backdrop} pointerEvents="auto">
-      <View style={styles.card}>
+    <View
+      style={[styles.backdrop, { backgroundColor: palette.overlay }]}
+      pointerEvents="auto"
+    >
+      <View
+        style={[
+          styles.card,
+          { backgroundColor: palette.surface, borderColor: palette.danger },
+        ]}
+      >
         <Pressable
           onPress={handleClose}
           hitSlop={10}
-          style={({ pressed }) => [styles.closeBtn, pressed && styles.pressed]}
+          style={({ pressed }) => [
+            styles.closeBtn,
+            { backgroundColor: palette.background },
+            pressed && styles.pressed,
+          ]}
         >
-          <X color={colors.textSecondary} size={18} />
+          <X color={palette.textSecondary} size={18} />
         </Pressable>
 
-        <View style={styles.iconBadge}>
-          <AlertTriangle color={colors.danger} size={26} strokeWidth={2.2} />
+        <View
+          style={[
+            styles.iconBadge,
+            {
+              backgroundColor: palette.dangerSoft,
+              borderColor: palette.danger,
+            },
+          ]}
+        >
+          <AlertTriangle color={palette.danger} size={26} strokeWidth={2.2} />
         </View>
 
-        <Text style={styles.title}>{error.title}</Text>
-        <Text style={styles.message}>{error.userMessage}</Text>
+        <Text style={[styles.title, { color: palette.textPrimary }]}>
+          {error.title}
+        </Text>
+        <Text style={[styles.message, { color: palette.textSecondary }]}>
+          {error.userMessage}
+        </Text>
 
         {error.technicalDetail ? (
-          <View style={styles.techBox}>
-            <Text style={styles.techLabel}>{t('errors.technicalLabel')}</Text>
+          <View
+            style={[
+              styles.techBox,
+              {
+                backgroundColor: palette.background,
+                borderColor: palette.border,
+              },
+            ]}
+          >
+            <Text style={[styles.techLabel, { color: palette.textTertiary }]}>
+              {t('errors.technicalLabel')}
+            </Text>
             <ScrollView
               style={styles.techScroll}
               nestedScrollEnabled
               showsVerticalScrollIndicator={false}
             >
-              <Text style={styles.techText} selectable>
+              <Text style={[styles.techText, { color: palette.danger }]} selectable>
                 {error.technicalDetail}
               </Text>
             </ScrollView>
@@ -77,9 +113,23 @@ export function ErrorModalOverlay({
 
         <Pressable
           onPress={handleClose}
-          style={({ pressed }) => [styles.button, pressed && styles.pressed]}
+          style={({ pressed }) => [
+            styles.button,
+            { backgroundColor: palette.accent },
+            pressed && styles.pressed,
+          ]}
         >
-          <Text style={styles.buttonText}>{t('common.ok')}</Text>
+          <Text
+            style={[
+              styles.buttonText,
+              {
+                color:
+                  palette.mode === 'dark' ? palette.black : palette.white,
+              },
+            ]}
+          >
+            {t('common.ok')}
+          </Text>
         </Pressable>
       </View>
     </View>
@@ -95,7 +145,6 @@ const styles = StyleSheet.create({
     left: 0,
     zIndex: 9999,
     elevation: 9999,
-    backgroundColor: 'rgba(0, 0, 0, 0.78)',
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: spacing.xl,
@@ -103,10 +152,8 @@ const styles = StyleSheet.create({
   card: {
     width: '100%',
     maxWidth: 380,
-    backgroundColor: colors.surface,
     borderRadius: radii.xxl,
     borderWidth: 1,
-    borderColor: 'rgba(255, 69, 58, 0.35)',
     padding: spacing.xl,
     alignItems: 'center',
     gap: spacing.md,
@@ -118,7 +165,6 @@ const styles = StyleSheet.create({
     width: 32,
     height: 32,
     borderRadius: 16,
-    backgroundColor: colors.background,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -126,9 +172,7 @@ const styles = StyleSheet.create({
     width: 56,
     height: 56,
     borderRadius: 18,
-    backgroundColor: colors.dangerSoft,
     borderWidth: 1,
-    borderColor: 'rgba(255, 69, 58, 0.35)',
     alignItems: 'center',
     justifyContent: 'center',
     marginTop: spacing.xs,
@@ -136,28 +180,23 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 19,
     fontWeight: '700',
-    color: colors.textPrimary,
     textAlign: 'center',
   },
   message: {
     fontSize: 14,
     lineHeight: 21,
-    color: colors.textSecondary,
     textAlign: 'center',
   },
   techBox: {
     width: '100%',
-    backgroundColor: colors.background,
     borderRadius: radii.md,
     borderWidth: 1,
-    borderColor: colors.border,
     padding: spacing.md,
     gap: 6,
   },
   techLabel: {
     fontSize: 11,
     fontWeight: '700',
-    color: colors.textTertiary,
     letterSpacing: 0.6,
   },
   techScroll: {
@@ -166,14 +205,12 @@ const styles = StyleSheet.create({
   techText: {
     fontSize: 12,
     lineHeight: 17,
-    color: '#F8A5A0',
     fontFamily: 'monospace',
   },
   button: {
     width: '100%',
     height: 48,
     borderRadius: radii.md,
-    backgroundColor: colors.accent,
     alignItems: 'center',
     justifyContent: 'center',
     marginTop: spacing.xs,
@@ -181,7 +218,6 @@ const styles = StyleSheet.create({
   buttonText: {
     fontSize: 15,
     fontWeight: '700',
-    color: colors.black,
   },
   pressed: {
     opacity: 0.85,

@@ -12,6 +12,7 @@ function normalizeLog(raw: Partial<WristLog> & Pick<WristLog, 'id' | 'user_id' |
     watch_id: raw.watch_id,
     logged_date: raw.logged_date,
     is_backdated: Boolean(raw.is_backdated) || createdLocalDate !== raw.logged_date,
+    note: raw.note ?? null,
     created_at: raw.created_at,
   };
 }
@@ -197,6 +198,29 @@ export function useWristLogs(userId: string | undefined) {
     [userId]
   );
 
+  const updateLogNote = useCallback(
+    async (logId: string, note: string | null): Promise<void> => {
+      if (!userId) return;
+
+      const trimmed = note?.trim() || null;
+      const { error: updateError } = await supabase
+        .from('wrist_logs')
+        .update({ note: trimmed })
+        .eq('id', logId)
+        .eq('user_id', userId);
+
+      if (updateError) {
+        console.error('[useWristLogs.updateLogNote]', updateError);
+        throw toAppError(updateError);
+      }
+
+      setLogs((prev) =>
+        prev.map((l) => (l.id === logId ? { ...l, note: trimmed } : l))
+      );
+    },
+    [userId]
+  );
+
   return {
     logs,
     todayLogs,
@@ -206,5 +230,6 @@ export function useWristLogs(userId: string | undefined) {
     logWatch,
     replaceTodayWatch,
     removeLog,
+    updateLogNote,
   };
 }

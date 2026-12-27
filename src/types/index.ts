@@ -42,6 +42,12 @@ export interface Watch {
   dial_color: string | null;
   style_tag: StyleTag;
   complications: Complication[];
+  is_wishlist: boolean;
+  last_service_date: string | null;
+  service_interval_months: number | null;
+  purchase_date: string | null;
+  purchase_price: number | null;
+  purchase_currency: string | null;
   photo_url: string | null;
   photos: string[];
   created_at: string;
@@ -55,6 +61,7 @@ export interface WatchInput {
   dial_color: string | null;
   style_tag: StyleTag;
   complications?: Complication[];
+  is_wishlist?: boolean;
   photo_uri?: string | null;
 }
 
@@ -66,6 +73,12 @@ export interface WatchUpdateInput {
   dial_color: string | null;
   style_tag: StyleTag;
   complications: Complication[];
+  is_wishlist?: boolean;
+  last_service_date?: string | null;
+  service_interval_months?: number | null;
+  purchase_date?: string | null;
+  purchase_price?: number | null;
+  purchase_currency?: string | null;
   photo_url: string | null;
   photos: string[];
 }
@@ -76,6 +89,7 @@ export interface WristLog {
   watch_id: string;
   logged_date: string; // YYYY-MM-DD (yerel tarih)
   is_backdated: boolean;
+  note: string | null;
   created_at: string;
 }
 

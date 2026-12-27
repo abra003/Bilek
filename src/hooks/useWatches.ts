@@ -28,6 +28,16 @@ function normalizeWatch(raw: Partial<Watch> & Pick<Watch, 'id' | 'user_id' | 'na
     dial_color: raw.dial_color ?? null,
     style_tag: raw.style_tag,
     complications: Array.isArray(raw.complications) ? raw.complications : [],
+    is_wishlist: Boolean(raw.is_wishlist),
+    last_service_date: raw.last_service_date ?? null,
+    service_interval_months:
+      typeof raw.service_interval_months === 'number'
+        ? raw.service_interval_months
+        : null,
+    purchase_date: raw.purchase_date ?? null,
+    purchase_price:
+      typeof raw.purchase_price === 'number' ? raw.purchase_price : null,
+    purchase_currency: raw.purchase_currency ?? 'TRY',
     photo_url: photoUrl,
     photos,
     created_at: raw.created_at,
@@ -81,6 +91,7 @@ export function useWatches(userId: string | undefined) {
         dial_color: input.dial_color,
         style_tag: input.style_tag,
         complications: input.complications ?? [],
+        is_wishlist: Boolean(input.is_wishlist),
         photo_url: null,
       };
       if (input.nickname?.trim()) {
@@ -204,6 +215,11 @@ export function useWatches(userId: string | undefined) {
           dial_color: input.dial_color,
           style_tag: input.style_tag,
           complications: input.complications ?? [],
+          last_service_date: input.last_service_date ?? null,
+          service_interval_months: input.service_interval_months ?? null,
+          purchase_date: input.purchase_date ?? null,
+          purchase_price: input.purchase_price ?? null,
+          purchase_currency: input.purchase_currency ?? 'TRY',
           photo_url: resolvedDefault,
           photos: resolvedPhotos,
         })
@@ -284,6 +300,30 @@ export function useWatches(userId: string | undefined) {
     [userId, watches]
   );
 
+  const moveToCollection = useCallback(
+    async (watchId: string): Promise<void> => {
+      if (!userId) return;
+
+      const { error: updateError } = await supabase
+        .from('watches')
+        .update({ is_wishlist: false })
+        .eq('id', watchId)
+        .eq('user_id', userId);
+
+      if (updateError) {
+        console.error('[useWatches.moveToCollection]', updateError);
+        throw toAppError(updateError);
+      }
+
+      setWatches((prev) =>
+        prev.map((watch) =>
+          watch.id === watchId ? { ...watch, is_wishlist: false } : watch
+        )
+      );
+    },
+    [userId]
+  );
+
   return {
     watches,
     loading,
@@ -292,5 +332,6 @@ export function useWatches(userId: string | undefined) {
     addWatch,
     updateWatch,
     deleteWatch,
+    moveToCollection,
   };
 }

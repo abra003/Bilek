@@ -16,23 +16,15 @@ import ViewShot, { type ViewShotRef } from 'react-native-view-shot';
 import { WatchImage } from '../components/WatchImage';
 import { ShareableSummaryCard } from '../components/wrapped/ShareableSummaryCard';
 import { StoryProgressBar } from '../components/wrapped/StoryProgressBar';
-import { colors, radii, spacing } from '../constants/theme';
+import { radii, spacing } from '../constants/theme';
 import { STYLE_TAG_I18N_KEY } from '../constants/watches';
 import { useErrorModal } from '../contexts/ErrorContext';
+import { useTheme } from '../contexts/ThemeContext';
 import { useWrappedStats } from '../hooks/useWrappedStats';
 import type { StatsFilter, Watch, WrappedFilter, WristLog } from '../types';
 
 const TOTAL_SLIDES = 6;
 const STORY_DURATION_MS = 7000;
-
-const SLIDE_GRADIENTS: readonly (readonly [string, string, string])[] = [
-  ['#2A220F', '#141418', '#0D0D0F'],
-  ['#1E1B11', '#181410', '#0D0D0F'],
-  ['#181A24', '#121318', '#0D0D0F'],
-  ['#2C1911', '#161214', '#0D0D0F'],
-  ['#132220', '#121419', '#0D0D0F'],
-  ['#221D11', '#121216', '#0D0D0F'],
-];
 
 interface WrappedScreenProps {
   watches: Watch[];
@@ -51,12 +43,23 @@ export function WrappedScreen({
 }: WrappedScreenProps) {
   const { t } = useTranslation();
   const { showError } = useErrorModal();
+  const { palette } = useTheme();
+  const onAccentColor = palette.mode === 'dark' ? palette.black : palette.white;
   const effectiveFilter: WrappedFilter = isWeekly ? 'week' : filter;
   const stats = useWrappedStats(watches, logs, effectiveFilter);
   const [slideIndex, setSlideIndex] = useState(0);
   const [sharing, setSharing] = useState(false);
   const shotRef = useRef<ViewShotRef | null>(null);
   const totalSlides = isWeekly ? 1 : TOTAL_SLIDES;
+
+  const slideGradients: readonly (readonly [string, string, string])[] = [
+    [palette.surfaceElevated, palette.surface, palette.background],
+    [palette.surface, palette.background, palette.surfaceElevated],
+    [palette.surfaceElevated, palette.background, palette.background],
+    [palette.surface, palette.surfaceElevated, palette.background],
+    [palette.surfaceElevated, palette.surface, palette.background],
+    [palette.surface, palette.background, palette.background],
+  ];
 
   const goPrev = useCallback(() => {
     if (isWeekly) return;
@@ -106,7 +109,15 @@ export function WrappedScreen({
   };
 
   const renderWatchVisual = (watch: Watch) => (
-    <View style={styles.watchVisualBox}>
+    <View
+      style={[
+        styles.watchVisualBox,
+        {
+          backgroundColor: palette.surface,
+          borderColor: palette.accentBorder,
+        },
+      ]}
+    >
       <WatchImage
         uri={watch.photo_url}
         dialColor={watch.dial_color}
@@ -119,11 +130,16 @@ export function WrappedScreen({
     if (isWeekly) {
       return (
         <View style={styles.slideBody}>
-          <Text style={styles.badge}>{t('wrapped.weeklyBadge')}</Text>
+          <Text style={[styles.badge, { color: palette.accent }]}>
+            {t('wrapped.weeklyBadge')}
+          </Text>
           <ViewShot
             ref={shotRef}
             options={{ format: 'png', quality: 0.95 }}
-            style={styles.shareCaptureWrap}
+            style={[
+              styles.shareCaptureWrap,
+              { backgroundColor: palette.background },
+            ]}
           >
             <ShareableSummaryCard stats={stats} />
           </ViewShot>
@@ -132,15 +148,18 @@ export function WrappedScreen({
             disabled={sharing}
             style={({ pressed }) => [
               styles.shareButton,
+              { backgroundColor: palette.accent },
               (pressed || sharing) && styles.pressed,
             ]}
           >
             {sharing ? (
-              <ActivityIndicator color={colors.black} />
+              <ActivityIndicator color={onAccentColor} />
             ) : (
               <>
-                <Share2 color={colors.black} size={18} strokeWidth={2.5} />
-                <Text style={styles.shareButtonText}>
+                <Share2 color={onAccentColor} size={18} strokeWidth={2.5} />
+                <Text
+                  style={[styles.shareButtonText, { color: onAccentColor }]}
+                >
                   {t('wrapped.shareButton')}
                 </Text>
               </>
@@ -154,13 +173,35 @@ export function WrappedScreen({
       case 0:
         return (
           <View style={styles.slideBody}>
-            <View style={styles.introLogo}>
-              <WatchIcon color={colors.accent} size={42} strokeWidth={1.6} />
+            <View
+              style={[
+                styles.introLogo,
+                {
+                  backgroundColor: palette.accentSoft,
+                  borderColor: palette.accentBorder,
+                },
+              ]}
+            >
+              <WatchIcon color={palette.accent} size={42} strokeWidth={1.6} />
             </View>
-            <Text style={styles.badge}>{t('wrapped.slide1Badge')}</Text>
-            <Text style={styles.periodPill}>{stats.periodLabel}</Text>
-            <Text style={styles.heroTitle}>{t('wrapped.slide1Title')}</Text>
-            <Text style={styles.heroSub}>
+            <Text style={[styles.badge, { color: palette.accent }]}>
+              {t('wrapped.slide1Badge')}
+            </Text>
+            <Text
+              style={[
+                styles.periodPill,
+                {
+                  color: palette.textPrimary,
+                  backgroundColor: palette.surfaceElevated,
+                },
+              ]}
+            >
+              {stats.periodLabel}
+            </Text>
+            <Text style={[styles.heroTitle, { color: palette.textPrimary }]}>
+              {t('wrapped.slide1Title')}
+            </Text>
+            <Text style={[styles.heroSub, { color: palette.textSecondary }]}>
               {stats.totalLogs > 0
                 ? t('wrapped.slide1Stat', {
                     days: stats.totalUniqueDays,
@@ -174,20 +215,28 @@ export function WrappedScreen({
       case 1:
         return (
           <View style={styles.slideBody}>
-            <Text style={styles.badge}>{t('wrapped.slide2Badge')}</Text>
-            <Text style={styles.heroTitle}>{t('wrapped.slide2Title')}</Text>
+            <Text style={[styles.badge, { color: palette.accent }]}>
+              {t('wrapped.slide2Badge')}
+            </Text>
+            <Text style={[styles.heroTitle, { color: palette.textPrimary }]}>
+              {t('wrapped.slide2Title')}
+            </Text>
             {stats.topWatch ? (
               <>
                 {renderWatchVisual(stats.topWatch.watch)}
                 {stats.topWatch.watch.brand ? (
-                  <Text style={styles.watchBrand}>
+                  <Text style={[styles.watchBrand, { color: palette.accent }]}>
                     {stats.topWatch.watch.brand}
                   </Text>
                 ) : null}
-                <Text style={styles.watchName}>
+                <Text
+                  style={[styles.watchName, { color: palette.textPrimary }]}
+                >
                   {stats.topWatch.watch.name}
                 </Text>
-                <Text style={styles.heroSub}>
+                <Text
+                  style={[styles.heroSub, { color: palette.textSecondary }]}
+                >
                   {t('wrapped.slide2Stat', {
                     count: stats.topWatch.count,
                     pct: stats.topWatch.percentage,
@@ -195,7 +244,9 @@ export function WrappedScreen({
                 </Text>
               </>
             ) : (
-              <Text style={styles.heroSub}>{t('stats.emptyData')}</Text>
+              <Text style={[styles.heroSub, { color: palette.textSecondary }]}>
+                {t('stats.emptyData')}
+              </Text>
             )}
           </View>
         );
@@ -203,27 +254,37 @@ export function WrappedScreen({
       case 2:
         return (
           <View style={styles.slideBody}>
-            <Text style={styles.badge}>{t('wrapped.slide3Badge')}</Text>
-            <Text style={styles.heroTitle}>{t('wrapped.slide3Title')}</Text>
+            <Text style={[styles.badge, { color: palette.accent }]}>
+              {t('wrapped.slide3Badge')}
+            </Text>
+            <Text style={[styles.heroTitle, { color: palette.textPrimary }]}>
+              {t('wrapped.slide3Title')}
+            </Text>
             {stats.boxKeeper ? (
               <>
                 {renderWatchVisual(stats.boxKeeper.watch)}
                 {stats.boxKeeper.watch.brand ? (
-                  <Text style={styles.watchBrand}>
+                  <Text style={[styles.watchBrand, { color: palette.accent }]}>
                     {stats.boxKeeper.watch.brand}
                   </Text>
                 ) : null}
-                <Text style={styles.watchName}>
+                <Text
+                  style={[styles.watchName, { color: palette.textPrimary }]}
+                >
                   {stats.boxKeeper.watch.name}
                 </Text>
-                <Text style={styles.heroSub}>
+                <Text
+                  style={[styles.heroSub, { color: palette.textSecondary }]}
+                >
                   {stats.boxKeeper.count === 0
                     ? t('wrapped.slide3Never')
                     : t('wrapped.slide3Stat', { count: stats.boxKeeper.count })}
                 </Text>
               </>
             ) : (
-              <Text style={styles.heroSub}>{t('stats.emptyData')}</Text>
+              <Text style={[styles.heroSub, { color: palette.textSecondary }]}>
+                {t('stats.emptyData')}
+              </Text>
             )}
           </View>
         );
@@ -231,16 +292,30 @@ export function WrappedScreen({
       case 3:
         return (
           <View style={styles.slideBody}>
-            <Text style={styles.badge}>{t('wrapped.slide4Badge')}</Text>
-            <View style={styles.streakIconWrap}>
-              <Flame color={colors.accent} size={56} strokeWidth={1.8} />
+            <Text style={[styles.badge, { color: palette.accent }]}>
+              {t('wrapped.slide4Badge')}
+            </Text>
+            <View
+              style={[
+                styles.streakIconWrap,
+                {
+                  backgroundColor: palette.accentSoft,
+                  borderColor: palette.accentBorder,
+                },
+              ]}
+            >
+              <Flame color={palette.accent} size={56} strokeWidth={1.8} />
             </View>
-            <Text style={styles.bigNumber}>{stats.longestStreak}</Text>
-            <Text style={styles.heroTitle}>{t('wrapped.slide4Title')}</Text>
-            <Text style={styles.heroSub}>
+            <Text style={[styles.bigNumber, { color: palette.accent }]}>
+              {stats.longestStreak}
+            </Text>
+            <Text style={[styles.heroTitle, { color: palette.textPrimary }]}>
+              {t('wrapped.slide4Title')}
+            </Text>
+            <Text style={[styles.heroSub, { color: palette.textSecondary }]}>
               {t('wrapped.slide4Stat', { days: stats.longestStreak })}
             </Text>
-            <Text style={styles.currentStreak}>
+            <Text style={[styles.currentStreak, { color: palette.accent }]}>
               {t('wrapped.slide4Current', { days: stats.currentStreak })}
             </Text>
           </View>
@@ -249,41 +324,97 @@ export function WrappedScreen({
       case 4:
         return (
           <View style={styles.slideBody}>
-            <Text style={styles.badge}>{t('wrapped.slide5Badge')}</Text>
-            <Text style={styles.heroTitle}>{t('wrapped.slide5Title')}</Text>
+            <Text style={[styles.badge, { color: palette.accent }]}>
+              {t('wrapped.slide5Badge')}
+            </Text>
+            <Text style={[styles.heroTitle, { color: palette.textPrimary }]}>
+              {t('wrapped.slide5Title')}
+            </Text>
 
-            <View style={styles.breakdownCard}>
-              <Text style={styles.breakdownLabel}>
+            <View
+              style={[
+                styles.breakdownCard,
+                {
+                  backgroundColor: palette.surface,
+                  borderColor: palette.border,
+                },
+              ]}
+            >
+              <Text
+                style={[
+                  styles.breakdownLabel,
+                  { color: palette.textSecondary },
+                ]}
+              >
                 {t('wrapped.slide5Styles')}
               </Text>
               {stats.topStyles.length === 0 ? (
-                <Text style={styles.breakdownEmpty}>{t('stats.emptyData')}</Text>
+                <Text
+                  style={[
+                    styles.breakdownEmpty,
+                    { color: palette.textSecondary },
+                  ]}
+                >
+                  {t('stats.emptyData')}
+                </Text>
               ) : (
                 stats.topStyles.map((item) => (
                   <View key={item.style} style={styles.barRow}>
-                    <Text style={styles.barLabel}>
-                      {t(STYLE_TAG_I18N_KEY[item.style])}
+                    <Text
+                      style={[styles.barLabel, { color: palette.textPrimary }]}
+                    >
+                      {t(STYLE_TAG_I18N_KEY[item.style] ?? 'styles.daily')}
                     </Text>
-                    <View style={styles.barTrack}>
+                    <View
+                      style={[
+                        styles.barTrack,
+                        { backgroundColor: palette.surfaceElevated },
+                      ]}
+                    >
                       <View
                         style={[
                           styles.barFill,
-                          { width: `${Math.max(item.percentage, 6)}%` },
+                          {
+                            width: `${Math.max(item.percentage, 6)}%`,
+                            backgroundColor: palette.accent,
+                          },
                         ]}
                       />
                     </View>
-                    <Text style={styles.barPct}>%{item.percentage}</Text>
+                    <Text style={[styles.barPct, { color: palette.accent }]}>
+                      %{item.percentage}
+                    </Text>
                   </View>
                 ))
               )}
             </View>
 
-            <View style={styles.breakdownCard}>
-              <Text style={styles.breakdownLabel}>
+            <View
+              style={[
+                styles.breakdownCard,
+                {
+                  backgroundColor: palette.surface,
+                  borderColor: palette.border,
+                },
+              ]}
+            >
+              <Text
+                style={[
+                  styles.breakdownLabel,
+                  { color: palette.textSecondary },
+                ]}
+              >
                 {t('wrapped.slide5Colors')}
               </Text>
               {stats.topColors.length === 0 ? (
-                <Text style={styles.breakdownEmpty}>{t('stats.emptyData')}</Text>
+                <Text
+                  style={[
+                    styles.breakdownEmpty,
+                    { color: palette.textSecondary },
+                  ]}
+                >
+                  {t('stats.emptyData')}
+                </Text>
               ) : (
                 <View style={styles.colorRow}>
                   {stats.topColors.map((item) => (
@@ -291,10 +422,20 @@ export function WrappedScreen({
                       <View
                         style={[
                           styles.colorCircle,
-                          { backgroundColor: item.hex },
+                          {
+                            backgroundColor: item.hex,
+                            borderColor: palette.border,
+                          },
                         ]}
                       />
-                      <Text style={styles.colorPct}>%{item.percentage}</Text>
+                      <Text
+                        style={[
+                          styles.colorPct,
+                          { color: palette.textPrimary },
+                        ]}
+                      >
+                        %{item.percentage}
+                      </Text>
                     </View>
                   ))}
                 </View>
@@ -306,11 +447,16 @@ export function WrappedScreen({
       default:
         return (
           <View style={styles.slideBody}>
-            <Text style={styles.badge}>{t('wrapped.slide6Badge')}</Text>
+            <Text style={[styles.badge, { color: palette.accent }]}>
+              {t('wrapped.slide6Badge')}
+            </Text>
             <ViewShot
               ref={shotRef}
               options={{ format: 'png', quality: 0.95 }}
-              style={styles.shareCaptureWrap}
+              style={[
+                styles.shareCaptureWrap,
+                { backgroundColor: palette.background },
+              ]}
             >
               <ShareableSummaryCard stats={stats} />
             </ViewShot>
@@ -319,15 +465,18 @@ export function WrappedScreen({
               disabled={sharing}
               style={({ pressed }) => [
                 styles.shareButton,
+                { backgroundColor: palette.accent },
                 (pressed || sharing) && styles.pressed,
               ]}
             >
               {sharing ? (
-                <ActivityIndicator color={colors.black} />
+                <ActivityIndicator color={onAccentColor} />
               ) : (
                 <>
-                  <Share2 color={colors.black} size={18} strokeWidth={2.5} />
-                  <Text style={styles.shareButtonText}>
+                  <Share2 color={onAccentColor} size={18} strokeWidth={2.5} />
+                  <Text
+                    style={[styles.shareButtonText, { color: onAccentColor }]}
+                  >
                     {t('wrapped.shareButton')}
                   </Text>
                 </>
@@ -342,8 +491,8 @@ export function WrappedScreen({
     <LinearGradient
       colors={
         isWeekly
-          ? SLIDE_GRADIENTS[SLIDE_GRADIENTS.length - 1]
-          : (SLIDE_GRADIENTS[slideIndex] ?? SLIDE_GRADIENTS[0])
+          ? slideGradients[slideGradients.length - 1]
+          : (slideGradients[slideIndex] ?? slideGradients[0])
       }
       style={styles.root}
     >
@@ -358,16 +507,27 @@ export function WrappedScreen({
             onComplete={goNext}
           />
           <View style={styles.headerRow}>
-            <Text style={styles.headerLabel}>{stats.periodLabel}</Text>
+            <Text
+              style={[styles.headerLabel, { color: palette.textSecondary }]}
+            >
+              {stats.periodLabel}
+            </Text>
             <Pressable
               onPress={onClose}
               hitSlop={12}
+              accessibilityRole="button"
+              accessibilityLabel={t('common.close')}
               style={({ pressed }) => [
                 styles.closeButton,
+                {
+                  backgroundColor: palette.surfaceElevated,
+                  borderColor: palette.border,
+                  borderWidth: 1,
+                },
                 pressed && styles.pressed,
               ]}
             >
-              <X color={colors.textPrimary} size={20} />
+              <X color={palette.textPrimary} size={20} />
             </Pressable>
           </View>
         </View>
@@ -391,7 +551,7 @@ export function WrappedScreen({
 
         {/* Alt ipucu */}
         {!isWeekly ? (
-          <Text style={styles.footerHint}>
+          <Text style={[styles.footerHint, { color: palette.textTertiary }]}>
             {slideIndex + 1} / {TOTAL_SLIDES} • {t('wrapped.tapHint')}
           </Text>
         ) : null}
@@ -420,14 +580,12 @@ const styles = StyleSheet.create({
   headerLabel: {
     fontSize: 13,
     fontWeight: '600',
-    color: colors.textSecondary,
     textTransform: 'capitalize',
   },
   closeButton: {
     width: 36,
     height: 36,
     borderRadius: 18,
-    backgroundColor: 'rgba(255,255,255,0.08)',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -465,9 +623,7 @@ const styles = StyleSheet.create({
     width: 92,
     height: 92,
     borderRadius: 30,
-    backgroundColor: colors.accentSoft,
     borderWidth: 1,
-    borderColor: colors.accentBorder,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: spacing.sm,
@@ -476,13 +632,10 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: '800',
     letterSpacing: 1.6,
-    color: colors.accent,
   },
   periodPill: {
     fontSize: 13,
     fontWeight: '600',
-    color: colors.textPrimary,
-    backgroundColor: 'rgba(255,255,255,0.07)',
     paddingHorizontal: spacing.md,
     paddingVertical: 5,
     borderRadius: radii.pill,
@@ -493,14 +646,12 @@ const styles = StyleSheet.create({
     fontSize: 38,
     lineHeight: 44,
     fontWeight: '800',
-    color: colors.textPrimary,
     textAlign: 'center',
     letterSpacing: -0.9,
   },
   heroSub: {
     fontSize: 16,
     lineHeight: 24,
-    color: colors.textSecondary,
     textAlign: 'center',
     maxWidth: 290,
   },
@@ -509,9 +660,7 @@ const styles = StyleSheet.create({
     height: 176,
     borderRadius: 36,
     overflow: 'hidden',
-    backgroundColor: 'rgba(255,255,255,0.04)',
     borderWidth: 1,
-    borderColor: colors.accentBorder,
     alignItems: 'center',
     justifyContent: 'center',
     marginVertical: spacing.sm,
@@ -524,55 +673,45 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: '700',
     letterSpacing: 1,
-    color: colors.accent,
   },
   watchName: {
     fontSize: 24,
     fontWeight: '700',
-    color: colors.textPrimary,
     textAlign: 'center',
   },
   streakIconWrap: {
     width: 96,
     height: 96,
     borderRadius: 48,
-    backgroundColor: colors.accentSoft,
     borderWidth: 1,
-    borderColor: colors.accentBorder,
     alignItems: 'center',
     justifyContent: 'center',
   },
   bigNumber: {
     fontSize: 64,
     fontWeight: '800',
-    color: colors.accent,
     letterSpacing: -2,
     lineHeight: 68,
   },
   currentStreak: {
     fontSize: 14,
     fontWeight: '600',
-    color: colors.accent,
     marginTop: spacing.xs,
   },
   breakdownCard: {
     width: '100%',
-    backgroundColor: 'rgba(26,26,31,0.85)',
     borderRadius: radii.xl,
     borderWidth: 1,
-    borderColor: colors.border,
     padding: spacing.lg,
     gap: spacing.md,
   },
   breakdownLabel: {
     fontSize: 12,
     fontWeight: '700',
-    color: colors.textSecondary,
     letterSpacing: 0.6,
   },
   breakdownEmpty: {
     fontSize: 14,
-    color: colors.textSecondary,
   },
   barRow: {
     flexDirection: 'row',
@@ -583,26 +722,22 @@ const styles = StyleSheet.create({
     width: 68,
     fontSize: 13,
     fontWeight: '600',
-    color: colors.textPrimary,
   },
   barTrack: {
     flex: 1,
     height: 8,
     borderRadius: 4,
-    backgroundColor: 'rgba(255,255,255,0.08)',
     overflow: 'hidden',
   },
   barFill: {
     height: '100%',
     borderRadius: 4,
-    backgroundColor: colors.accent,
   },
   barPct: {
     width: 40,
     textAlign: 'right',
     fontSize: 13,
     fontWeight: '700',
-    color: colors.accent,
   },
   colorRow: {
     flexDirection: 'row',
@@ -617,23 +752,19 @@ const styles = StyleSheet.create({
     height: 42,
     borderRadius: 21,
     borderWidth: 2,
-    borderColor: 'rgba(255,255,255,0.25)',
   },
   colorPct: {
     fontSize: 12,
     fontWeight: '700',
-    color: colors.textPrimary,
   },
   shareCaptureWrap: {
     width: '100%',
-    backgroundColor: colors.background,
     borderRadius: radii.xxl,
   },
   shareButton: {
     width: '100%',
     height: 54,
     borderRadius: radii.md,
-    backgroundColor: colors.accent,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
@@ -643,12 +774,10 @@ const styles = StyleSheet.create({
   shareButtonText: {
     fontSize: 16,
     fontWeight: '700',
-    color: colors.black,
   },
   footerHint: {
     textAlign: 'center',
     fontSize: 12,
-    color: colors.textTertiary,
     paddingBottom: spacing.md,
   },
   pressed: {

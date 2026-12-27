@@ -1,5 +1,12 @@
 import * as Haptics from 'expo-haptics';
-import { Plus, Watch as WatchIcon } from 'lucide-react-native';
+import {
+  Eye,
+  EyeOff,
+  Plus,
+  Search,
+  Watch as WatchIcon,
+  X,
+} from 'lucide-react-native';
 import React, { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -9,6 +16,7 @@ import {
   ScrollView,
   StyleSheet,
   Text,
+  TextInput,
   View,
 } from 'react-native';
 import { AddWatchModal } from '../components/AddWatchModal';
@@ -16,9 +24,10 @@ import { ConfirmModal } from '../components/ConfirmModal';
 import { EditWatchModal } from '../components/EditWatchModal';
 import { WatchCard } from '../components/WatchCard';
 import { colors, radii, spacing } from '../constants/theme';
+import { STYLE_TAGS, STYLE_TAG_I18N_KEY } from '../constants/watches';
 import { useErrorModal } from '../contexts/ErrorContext';
 import { useTheme } from '../contexts/ThemeContext';
-import type { Watch, WatchInput, WatchUpdateInput } from '../types';
+import type { StyleTag, Watch, WatchInput, WatchUpdateInput } from '../types';
 
 interface CollectionScreenProps {
   watches: Watch[];
@@ -27,6 +36,7 @@ interface CollectionScreenProps {
   onAddWatch: (input: WatchInput) => Promise<void>;
   onUpdateWatch: (watchId: string, input: WatchUpdateInput) => Promise<void>;
   onDeleteWatch: (watchId: string) => Promise<void>;
+  onMoveToCollection: (watchId: string) => Promise<void>;
 }
 
 export function CollectionScreen({
@@ -36,22 +46,90 @@ export function CollectionScreen({
   onAddWatch,
   onUpdateWatch,
   onDeleteWatch,
+  onMoveToCollection,
 }: CollectionScreenProps) {
   const { t } = useTranslation();
   const { showError } = useErrorModal();
   const { palette } = useTheme();
+  const [activeTab, setActiveTab] = useState<'collection' | 'wishlist'>(
+    'collection'
+  );
   const [modalVisible, setModalVisible] = useState(false);
   const [editingWatch, setEditingWatch] = useState<Watch | null>(null);
   const [deletingWatch, setDeletingWatch] = useState<Watch | null>(null);
   const [refreshing, setRefreshing] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [selectedStyle, setSelectedStyle] = useState<StyleTag | 'all'>('all');
+  const [hideValue, setHideValue] = useState(false);
+
+  const ownedWatches = useMemo(
+    () => watches.filter((w) => !w.is_wishlist),
+    [watches]
+  );
+  const wishlistWatches = useMemo(
+    () => watches.filter((w) => w.is_wishlist),
+    [watches]
+  );
+  const tabWatches = activeTab === 'wishlist' ? wishlistWatches : ownedWatches;
+
+  const valueTotals = useMemo(() => {
+    const totals: Record<string, number> = {};
+    for (const w of ownedWatches) {
+      if (w.purchase_price && w.purchase_price > 0) {
+        const currency = w.purchase_currency || 'TRY';
+        totals[currency] = (totals[currency] ?? 0) + w.purchase_price;
+      }
+    }
+    return Object.entries(totals);
+  }, [ownedWatches]);
+
+  const formattedValueSummary = useMemo(
+    () =>
+      valueTotals
+        .map(
+          ([currency, amount]) =>
+            `${amount.toLocaleString(undefined, { maximumFractionDigits: 2 })} ${currency}`
+        )
+        .join(' · '),
+    [valueTotals]
+  );
+
+  const showFilterBar = tabWatches.length >= 4;
+  const onAccentColor = palette.mode === 'dark' ? palette.black : palette.white;
+
+  const availableStyles = useMemo(() => {
+    const present = new Set(tabWatches.map((w) => w.style_tag));
+    return STYLE_TAGS.filter((tag) => present.has(tag));
+  }, [tabWatches]);
+
+  const activeStyle =
+    selectedStyle !== 'all' && availableStyles.includes(selectedStyle)
+      ? selectedStyle
+      : 'all';
+
+  const filteredWatches = useMemo(() => {
+    if (!showFilterBar) return tabWatches;
+    const query = searchQuery.trim().toLowerCase();
+    return tabWatches.filter((w) => {
+      if (activeStyle !== 'all' && w.style_tag !== activeStyle) {
+        return false;
+      }
+      if (!query) return true;
+      const haystack = [w.brand, w.name, w.reference_number, w.nickname]
+        .filter(Boolean)
+        .join(' ')
+        .toLowerCase();
+      return haystack.includes(query);
+    });
+  }, [tabWatches, showFilterBar, searchQuery, activeStyle]);
 
   const watchRows = useMemo(() => {
     const rows: Watch[][] = [];
-    for (let i = 0; i < watches.length; i += 2) {
-      rows.push(watches.slice(i, i + 2));
+    for (let i = 0; i < filteredWatches.length; i += 2) {
+      rows.push(filteredWatches.slice(i, i + 2));
     }
     return rows;
-  }, [watches]);
+  }, [filteredWatches]);
 
   const handleRefresh = async () => {
     setRefreshing(true);
@@ -67,6 +145,15 @@ export function CollectionScreen({
     setDeletingWatch(watch);
   };
 
+  const handleMoveToCollection = async (watch: Watch) => {
+    void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    try {
+      await onMoveToCollection(watch.id);
+    } catch (error) {
+      showError(error);
+    }
+  };
+
   return (
     <View style={[styles.safeArea, { backgroundColor: palette.background }]}>
       <ScrollView
@@ -76,17 +163,22 @@ export function CollectionScreen({
           <RefreshControl
             refreshing={refreshing}
             onRefresh={handleRefresh}
-            tintColor={colors.accent}
+            tintColor={palette.accent}
+            colors={[palette.accent]}
           />
         }
       >
         <View style={styles.header}>
           <View>
             <Text style={[styles.title, { color: palette.textPrimary }]}>
-              {t('collection.title')}
+              {activeTab === 'wishlist'
+                ? t('collection.tabWishlist')
+                : t('collection.title')}
             </Text>
             <Text style={[styles.subtitle, { color: palette.textSecondary }]}>
-              {t('collection.count', { count: watches.length })}
+              {activeTab === 'wishlist'
+                ? t('collection.wishlistCount', { count: wishlistWatches.length })
+                : t('collection.count', { count: ownedWatches.length })}
             </Text>
           </View>
 
@@ -95,38 +187,311 @@ export function CollectionScreen({
               void Haptics.selectionAsync();
               setModalVisible(true);
             }}
+            accessibilityRole="button"
+            accessibilityLabel={
+              activeTab === 'wishlist'
+                ? t('collection.addWishlistWatch')
+                : t('collection.addWatch')
+            }
             style={({ pressed }) => [
               styles.addBtn,
               { backgroundColor: palette.accent },
               pressed && styles.pressed,
             ]}
           >
-            <Plus color={colors.black} size={18} strokeWidth={2.6} />
-            <Text style={styles.addBtnText}>{t('collection.addWatch')}</Text>
+            <Plus color={onAccentColor} size={18} strokeWidth={2.6} />
+            <Text style={[styles.addBtnText, { color: onAccentColor }]}>
+              {t('collection.addWatch')}
+            </Text>
           </Pressable>
         </View>
 
+        {/* Koleksiyonum / İstek Listesi Geçişi */}
+        <View
+          style={[
+            styles.tabSwitch,
+            {
+              backgroundColor: palette.surface,
+              borderColor: palette.border,
+            },
+          ]}
+        >
+          {(
+            [
+              {
+                key: 'collection',
+                label: `${t('collection.tabCollection')} (${ownedWatches.length})`,
+              },
+              {
+                key: 'wishlist',
+                label: `${t('collection.tabWishlist')} (${wishlistWatches.length})`,
+              },
+            ] as const
+          ).map((tab) => {
+            const isActive = activeTab === tab.key;
+            return (
+              <Pressable
+                key={tab.key}
+                onPress={() => {
+                  void Haptics.selectionAsync();
+                  setActiveTab(tab.key);
+                  setSearchQuery('');
+                  setSelectedStyle('all');
+                }}
+                accessibilityRole="button"
+                style={[
+                  styles.tabSwitchItem,
+                  isActive && {
+                    backgroundColor: palette.surfaceElevated,
+                    borderColor: palette.accentBorder,
+                    borderWidth: 1,
+                  },
+                ]}
+              >
+                <Text
+                  style={[
+                    styles.tabSwitchText,
+                    {
+                      color: isActive ? palette.accent : palette.textSecondary,
+                    },
+                  ]}
+                >
+                  {tab.label}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>
+
+        {activeTab === 'collection' && valueTotals.length > 0 ? (
+          <View
+            style={[
+              styles.valueCard,
+              {
+                backgroundColor: palette.surface,
+                borderColor: palette.border,
+              },
+            ]}
+          >
+            <View style={styles.valueCardTextWrap}>
+              <Text
+                style={[styles.valueCardLabel, { color: palette.textSecondary }]}
+              >
+                {t('collection.collectionValueTitle')}
+              </Text>
+              <Text
+                style={[styles.valueCardAmount, { color: palette.textPrimary }]}
+                numberOfLines={1}
+              >
+                {hideValue ? '••••••' : formattedValueSummary}
+              </Text>
+            </View>
+            <Pressable
+              onPress={() => {
+                void Haptics.selectionAsync();
+                setHideValue((prev) => !prev);
+              }}
+              hitSlop={8}
+              accessibilityRole="button"
+              accessibilityLabel={t('collection.collectionValueTitle')}
+              style={({ pressed }) => [
+                styles.valueToggleBtn,
+                {
+                  backgroundColor: palette.surfaceElevated,
+                  borderColor: palette.border,
+                },
+                pressed && styles.pressed,
+              ]}
+            >
+              {hideValue ? (
+                <EyeOff color={palette.textSecondary} size={18} strokeWidth={2} />
+              ) : (
+                <Eye color={palette.textSecondary} size={18} strokeWidth={2} />
+              )}
+            </Pressable>
+          </View>
+        ) : null}
+
+        {showFilterBar ? (
+          <View style={styles.filterSection}>
+            <View
+              style={[
+                styles.searchBar,
+                {
+                  backgroundColor: palette.surface,
+                  borderColor: palette.border,
+                },
+              ]}
+            >
+              <Search color={palette.textTertiary} size={16} strokeWidth={2} />
+              <TextInput
+                value={searchQuery}
+                onChangeText={setSearchQuery}
+                placeholder={t('collection.collectionSearchPlaceholder')}
+                placeholderTextColor={palette.textTertiary}
+                style={[styles.searchInput, { color: palette.textPrimary }]}
+                autoCapitalize="none"
+                autoCorrect={false}
+                returnKeyType="search"
+              />
+              {searchQuery.length > 0 ? (
+                <Pressable
+                  onPress={() => setSearchQuery('')}
+                  hitSlop={8}
+                  accessibilityRole="button"
+                  accessibilityLabel={t('common.close')}
+                >
+                  <X color={palette.textSecondary} size={15} strokeWidth={2.2} />
+                </Pressable>
+              ) : null}
+            </View>
+
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.chipsRow}
+            >
+              <Pressable
+                onPress={() => {
+                  void Haptics.selectionAsync();
+                  setSelectedStyle('all');
+                }}
+                accessibilityRole="button"
+                style={[
+                  styles.chip,
+                  {
+                    backgroundColor:
+                      activeStyle === 'all'
+                        ? palette.accentSoft
+                        : palette.surface,
+                    borderColor:
+                      activeStyle === 'all' ? palette.accent : palette.border,
+                  },
+                ]}
+              >
+                <Text
+                  style={[
+                    styles.chipText,
+                    {
+                      color:
+                        activeStyle === 'all'
+                          ? palette.accent
+                          : palette.textSecondary,
+                      fontWeight: activeStyle === 'all' ? '700' : '500',
+                    },
+                  ]}
+                >
+                  {t('collection.allStyles')}
+                </Text>
+              </Pressable>
+
+              {availableStyles.map((styleTag) => {
+                const isActive = activeStyle === styleTag;
+                return (
+                  <Pressable
+                    key={styleTag}
+                    onPress={() => {
+                      void Haptics.selectionAsync();
+                      setSelectedStyle(styleTag);
+                    }}
+                    accessibilityRole="button"
+                    style={[
+                      styles.chip,
+                      {
+                        backgroundColor: isActive
+                          ? palette.accentSoft
+                          : palette.surface,
+                        borderColor: isActive ? palette.accent : palette.border,
+                      },
+                    ]}
+                  >
+                    <Text
+                      style={[
+                        styles.chipText,
+                        {
+                          color: isActive
+                            ? palette.accent
+                            : palette.textSecondary,
+                          fontWeight: isActive ? '700' : '500',
+                        },
+                      ]}
+                    >
+                      {t(STYLE_TAG_I18N_KEY[styleTag])}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </ScrollView>
+          </View>
+        ) : null}
+
         {loading && watches.length === 0 ? (
           <View style={styles.loadingWrap}>
-            <ActivityIndicator color={colors.accent} size="large" />
+            <ActivityIndicator color={palette.accent} size="large" />
           </View>
-        ) : watches.length === 0 ? (
-          <View style={styles.emptyCard}>
-            <View style={styles.emptyIconWrap}>
-              <WatchIcon color={colors.accent} size={32} strokeWidth={1.6} />
+        ) : tabWatches.length === 0 ? (
+          <View
+            style={[
+              styles.emptyCard,
+              {
+                backgroundColor: palette.surface,
+                borderColor: palette.border,
+              },
+            ]}
+          >
+            <View
+              style={[
+                styles.emptyIconWrap,
+                {
+                  backgroundColor: palette.accentSoft,
+                  borderColor: palette.accentBorder,
+                },
+              ]}
+            >
+              <WatchIcon color={palette.accent} size={32} strokeWidth={1.6} />
             </View>
-            <Text style={styles.emptyTitle}>{t('collection.emptyTitle')}</Text>
-            <Text style={styles.emptyBody}>{t('collection.emptyBody')}</Text>
+            <Text style={[styles.emptyTitle, { color: palette.textPrimary }]}>
+              {activeTab === 'wishlist'
+                ? t('collection.wishlistEmptyTitle')
+                : t('collection.emptyTitle')}
+            </Text>
+            <Text style={[styles.emptyBody, { color: palette.textSecondary }]}>
+              {activeTab === 'wishlist'
+                ? t('collection.wishlistEmptyBody')
+                : t('collection.emptyBody')}
+            </Text>
             <Pressable
               onPress={() => setModalVisible(true)}
               style={({ pressed }) => [
                 styles.emptyBtn,
+                { backgroundColor: palette.accent },
                 pressed && styles.pressed,
               ]}
             >
-              <Plus color={colors.black} size={18} strokeWidth={2.6} />
-              <Text style={styles.emptyBtnText}>{t('collection.addWatch')}</Text>
+              <Plus color={onAccentColor} size={18} strokeWidth={2.6} />
+              <Text style={[styles.emptyBtnText, { color: onAccentColor }]}>
+                {activeTab === 'wishlist'
+                  ? t('collection.addWishlistWatch')
+                  : t('collection.addWatch')}
+              </Text>
             </Pressable>
+          </View>
+        ) : filteredWatches.length === 0 ? (
+          <View
+            style={[
+              styles.emptySearchCard,
+              {
+                backgroundColor: palette.surface,
+                borderColor: palette.border,
+              },
+            ]}
+          >
+            <Search color={palette.textTertiary} size={24} strokeWidth={1.8} />
+            <Text
+              style={[styles.emptySearchText, { color: palette.textSecondary }]}
+            >
+              {t('collection.noSearchResults')}
+            </Text>
           </View>
         ) : (
           <View style={styles.grid}>
@@ -142,6 +507,11 @@ export function CollectionScreen({
                     }}
                     onDelete={() => confirmDelete(watch)}
                     onLongPress={() => confirmDelete(watch)}
+                    onMoveToCollection={
+                      activeTab === 'wishlist'
+                        ? () => void handleMoveToCollection(watch)
+                        : undefined
+                    }
                   />
                 ))}
                 {row.length === 1 ? <View style={styles.spacer} /> : null}
@@ -154,7 +524,9 @@ export function CollectionScreen({
       <AddWatchModal
         visible={modalVisible}
         onClose={() => setModalVisible(false)}
-        onSave={onAddWatch}
+        onSave={(input) =>
+          onAddWatch({ ...input, is_wishlist: activeTab === 'wishlist' })
+        }
       />
 
       <EditWatchModal
@@ -214,6 +586,54 @@ const styles = StyleSheet.create({
     color: colors.textSecondary,
     marginTop: 2,
   },
+  tabSwitch: {
+    flexDirection: 'row',
+    borderRadius: radii.md,
+    borderWidth: 1,
+    padding: 4,
+    marginBottom: spacing.lg,
+  },
+  tabSwitchItem: {
+    flex: 1,
+    paddingVertical: 9,
+    borderRadius: radii.sm,
+    alignItems: 'center',
+  },
+  tabSwitchText: {
+    fontSize: 13,
+    fontWeight: '700',
+  },
+  valueCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    borderRadius: radii.md,
+    borderWidth: 1,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.md,
+    marginBottom: spacing.lg,
+    gap: spacing.md,
+  },
+  valueCardTextWrap: {
+    flex: 1,
+    gap: 2,
+  },
+  valueCardLabel: {
+    fontSize: 12,
+    fontWeight: '600',
+  },
+  valueCardAmount: {
+    fontSize: 17,
+    fontWeight: '700',
+  },
+  valueToggleBtn: {
+    width: 36,
+    height: 36,
+    borderRadius: radii.sm,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   addBtn: {
     height: 42,
     paddingHorizontal: spacing.md,
@@ -227,6 +647,51 @@ const styles = StyleSheet.create({
     color: colors.black,
     fontSize: 14,
     fontWeight: '700',
+  },
+  filterSection: {
+    marginBottom: spacing.lg,
+    gap: spacing.sm,
+  },
+  searchBar: {
+    height: 42,
+    borderRadius: radii.md,
+    borderWidth: 1,
+    paddingHorizontal: spacing.md,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+  },
+  searchInput: {
+    flex: 1,
+    fontSize: 14,
+    paddingVertical: 0,
+  },
+  chipsRow: {
+    gap: spacing.xs,
+    paddingVertical: 2,
+  },
+  chip: {
+    paddingHorizontal: spacing.md,
+    paddingVertical: 7,
+    borderRadius: radii.pill,
+    borderWidth: 1,
+  },
+  chipText: {
+    fontSize: 12,
+  },
+  emptySearchCard: {
+    borderRadius: radii.xl,
+    borderWidth: 1,
+    paddingVertical: spacing.xxxl,
+    paddingHorizontal: spacing.xl,
+    alignItems: 'center',
+    gap: spacing.sm,
+    marginTop: spacing.md,
+  },
+  emptySearchText: {
+    fontSize: 14,
+    fontWeight: '500',
+    textAlign: 'center',
   },
   loadingWrap: {
     paddingVertical: 80,

@@ -3,7 +3,8 @@ import { AlertCircle } from 'lucide-react-native';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { colors, radii, spacing } from '../constants/theme';
+import { radii, spacing } from '../constants/theme';
+import { useTheme } from '../contexts/ThemeContext';
 
 interface ConfirmModalProps {
   visible: boolean;
@@ -29,27 +30,47 @@ export function ConfirmModal({
   onConfirm,
 }: ConfirmModalProps) {
   const { t } = useTranslation();
+  const { palette } = useTheme();
 
   if (!visible) return null;
 
   return (
-    <View style={styles.backdrop} pointerEvents="auto">
-      <View style={styles.card}>
+    <View
+      style={[styles.backdrop, { backgroundColor: palette.overlay }]}
+      pointerEvents="auto"
+    >
+      <View
+        style={[
+          styles.card,
+          { backgroundColor: palette.surface, borderColor: palette.border },
+        ]}
+      >
         <View
           style={[
             styles.iconBadge,
-            !destructive && styles.iconBadgeGold,
+            {
+              backgroundColor: destructive
+                ? palette.dangerSoft
+                : palette.accentSoft,
+              borderColor: destructive
+                ? palette.danger
+                : palette.accentBorder,
+            },
           ]}
         >
           <AlertCircle
-            color={destructive ? colors.danger : colors.accent}
+            color={destructive ? palette.danger : palette.accent}
             size={24}
             strokeWidth={2.2}
           />
         </View>
 
-        <Text style={styles.title}>{title}</Text>
-        <Text style={styles.message}>{message}</Text>
+        <Text style={[styles.title, { color: palette.textPrimary }]}>
+          {title}
+        </Text>
+        <Text style={[styles.message, { color: palette.textSecondary }]}>
+          {message}
+        </Text>
 
         <View style={styles.actions}>
           <Pressable
@@ -59,10 +80,16 @@ export function ConfirmModal({
             }}
             style={({ pressed }) => [
               styles.cancelBtn,
+              {
+                backgroundColor: palette.background,
+                borderColor: palette.border,
+              },
               pressed && styles.pressed,
             ]}
           >
-            <Text style={styles.cancelText}>{t('common.cancel')}</Text>
+            <Text style={[styles.cancelText, { color: palette.textPrimary }]}>
+              {t('common.cancel')}
+            </Text>
           </Pressable>
 
           <Pressable
@@ -72,14 +99,22 @@ export function ConfirmModal({
             }}
             style={({ pressed }) => [
               styles.confirmBtn,
-              destructive ? styles.confirmBtnDanger : styles.confirmBtnGold,
+              {
+                backgroundColor: destructive ? palette.danger : palette.accent,
+              },
               pressed && styles.pressed,
             ]}
           >
             <Text
               style={[
                 styles.confirmText,
-                !destructive && styles.confirmTextDark,
+                {
+                  color: destructive
+                    ? palette.white
+                    : palette.mode === 'dark'
+                      ? palette.black
+                      : palette.white,
+                },
               ]}
             >
               {confirmText ?? t('common.ok')}
@@ -100,7 +135,6 @@ const styles = StyleSheet.create({
     left: 0,
     zIndex: 9998,
     elevation: 9998,
-    backgroundColor: 'rgba(0, 0, 0, 0.78)',
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: spacing.xl,
@@ -108,10 +142,8 @@ const styles = StyleSheet.create({
   card: {
     width: '100%',
     maxWidth: 360,
-    backgroundColor: colors.surface,
     borderRadius: radii.xxl,
     borderWidth: 1,
-    borderColor: colors.border,
     padding: spacing.xl,
     alignItems: 'center',
     gap: spacing.md,
@@ -120,26 +152,18 @@ const styles = StyleSheet.create({
     width: 52,
     height: 52,
     borderRadius: 17,
-    backgroundColor: colors.dangerSoft,
     borderWidth: 1,
-    borderColor: 'rgba(255, 69, 58, 0.35)',
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  iconBadgeGold: {
-    backgroundColor: colors.accentSoft,
-    borderColor: colors.accentBorder,
   },
   title: {
     fontSize: 18,
     fontWeight: '700',
-    color: colors.textPrimary,
     textAlign: 'center',
   },
   message: {
     fontSize: 14,
     lineHeight: 20,
-    color: colors.textSecondary,
     textAlign: 'center',
   },
   actions: {
@@ -152,16 +176,13 @@ const styles = StyleSheet.create({
     flex: 1,
     height: 46,
     borderRadius: radii.md,
-    backgroundColor: colors.background,
     borderWidth: 1,
-    borderColor: colors.border,
     alignItems: 'center',
     justifyContent: 'center',
   },
   cancelText: {
     fontSize: 14,
     fontWeight: '600',
-    color: colors.textPrimary,
   },
   confirmBtn: {
     flex: 1,
@@ -170,19 +191,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  confirmBtnDanger: {
-    backgroundColor: colors.danger,
-  },
-  confirmBtnGold: {
-    backgroundColor: colors.accent,
-  },
   confirmText: {
     fontSize: 14,
     fontWeight: '700',
-    color: colors.white,
-  },
-  confirmTextDark: {
-    color: colors.black,
   },
   pressed: {
     opacity: 0.84,

@@ -1,8 +1,19 @@
 import * as Haptics from 'expo-haptics';
-import { Bell, Bug, Clock, Globe, LogOut, Palette, ShieldCheck, User } from 'lucide-react-native';
+import {
+  Bell,
+  Bug,
+  Clock,
+  Download,
+  Globe,
+  LogOut,
+  Palette,
+  ShieldCheck,
+  User,
+} from 'lucide-react-native';
 import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
+  ActivityIndicator,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -15,17 +26,19 @@ import { CustomTimeModal } from '../components/CustomTimeModal';
 import { ReportIssueModal } from '../components/ReportIssueModal';
 import { ThemePickerModal } from '../components/ThemePickerModal';
 import { radii, spacing } from '../constants/theme';
+import { useErrorModal } from '../contexts/ErrorContext';
 import { useTheme } from '../contexts/ThemeContext';
 import { getCurrentLanguage, setAppLanguage } from '../i18n';
 import {
   getAnonymousStatsConsent,
   setAnonymousStatsConsent,
 } from '../lib/analyticsConsent';
+import { exportCollectionData } from '../lib/exportData';
 import {
   formatReminderTime,
   type ReminderSettings,
 } from '../lib/notifications';
-import type { SupportedLanguage } from '../types';
+import type { SupportedLanguage, Watch, WristLog } from '../types';
 
 const REMINDER_PRESETS: readonly { hour: number; minute: number }[] = [
   { hour: 8, minute: 0 },
@@ -39,6 +52,8 @@ interface SettingsScreenProps {
   userEmail: string | null;
   isAnonymous: boolean;
   reminder: ReminderSettings;
+  watches: Watch[];
+  logs: WristLog[];
   onToggleReminder: (enabled: boolean) => Promise<void>;
   onSelectReminderTime: (hour: number, minute: number) => Promise<void>;
   onSignOut: () => Promise<void>;
@@ -48,13 +63,19 @@ export function SettingsScreen({
   userEmail,
   isAnonymous,
   reminder,
+  watches,
+  logs,
   onToggleReminder,
   onSelectReminderTime,
   onSignOut,
 }: SettingsScreenProps) {
   const { t } = useTranslation();
+  const { showError } = useErrorModal();
   const { themeId, palette } = useTheme();
   const [updatingReminder, setUpdatingReminder] = useState(false);
+  const [exportingFormat, setExportingFormat] = useState<'csv' | 'json' | null>(
+    null
+  );
   const [signOutModalVisible, setSignOutModalVisible] = useState(false);
   const [customTimeModalVisible, setCustomTimeModalVisible] = useState(false);
   const [reportModalVisible, setReportModalVisible] = useState(false);
@@ -113,6 +134,20 @@ export function SettingsScreen({
   const confirmSignOut = () => {
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     setSignOutModalVisible(true);
+  };
+
+  const handleExport = async (format: 'csv' | 'json') => {
+    if (exportingFormat !== null) return;
+    void Haptics.selectionAsync();
+    setExportingFormat(format);
+    try {
+      await exportCollectionData(format, watches, logs);
+      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    } catch (error) {
+      showError(error);
+    } finally {
+      setExportingFormat(null);
+    }
   };
 
   return (
@@ -314,6 +349,82 @@ export function SettingsScreen({
                 }}
                 thumbColor={shareStats ? palette.accent : palette.textSecondary}
               />
+            </View>
+          </View>
+        </View>
+
+        {/* Yedekleme */}
+        <View style={styles.section}>
+          <View style={styles.sectionHeader}>
+            <Download color={palette.accent} size={17} />
+            <Text
+              style={[styles.sectionTitle, { color: palette.textSecondary }]}
+            >
+              {t('settings.backupSection')}
+            </Text>
+          </View>
+          <View
+            style={[
+              styles.card,
+              {
+                backgroundColor: palette.surface,
+                borderColor: palette.border,
+              },
+            ]}
+          >
+            <Text style={[styles.rowSub, { color: palette.textSecondary }]}>
+              {t('settings.exportHint')}
+            </Text>
+            <View style={styles.exportRow}>
+              <Pressable
+                onPress={() => void handleExport('csv')}
+                disabled={exportingFormat !== null}
+                style={({ pressed }) => [
+                  styles.exportBtn,
+                  {
+                    backgroundColor: palette.background,
+                    borderColor: palette.border,
+                  },
+                  pressed && styles.pressed,
+                ]}
+              >
+                {exportingFormat === 'csv' ? (
+                  <ActivityIndicator size="small" color={palette.accent} />
+                ) : (
+                  <Download color={palette.accent} size={15} />
+                )}
+                <Text
+                  style={[styles.exportBtnText, { color: palette.textPrimary }]}
+                  numberOfLines={1}
+                >
+                  {t('settings.exportCsv')}
+                </Text>
+              </Pressable>
+
+              <Pressable
+                onPress={() => void handleExport('json')}
+                disabled={exportingFormat !== null}
+                style={({ pressed }) => [
+                  styles.exportBtn,
+                  {
+                    backgroundColor: palette.background,
+                    borderColor: palette.border,
+                  },
+                  pressed && styles.pressed,
+                ]}
+              >
+                {exportingFormat === 'json' ? (
+                  <ActivityIndicator size="small" color={palette.accent} />
+                ) : (
+                  <Download color={palette.accent} size={15} />
+                )}
+                <Text
+                  style={[styles.exportBtnText, { color: palette.textPrimary }]}
+                  numberOfLines={1}
+                >
+                  {t('settings.exportJson')}
+                </Text>
+              </Pressable>
             </View>
           </View>
         </View>
@@ -564,6 +675,25 @@ const styles = StyleSheet.create({
   },
   accountRow: {
     gap: 2,
+  },
+  exportRow: {
+    flexDirection: 'row',
+    gap: spacing.sm,
+  },
+  exportBtn: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing.xs,
+    height: 44,
+    borderRadius: radii.md,
+    borderWidth: 1,
+    paddingHorizontal: spacing.sm,
+  },
+  exportBtnText: {
+    fontSize: 13,
+    fontWeight: '600',
   },
   signOutBtn: {
     flexDirection: 'row',
