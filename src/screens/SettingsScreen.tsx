@@ -21,6 +21,7 @@ import {
   Text,
   View,
 } from 'react-native';
+import appJson from '../../app.json';
 import { ConfirmModal } from '../components/ConfirmModal';
 import { CustomTimeModal } from '../components/CustomTimeModal';
 import { ReportIssueModal } from '../components/ReportIssueModal';
@@ -505,7 +506,7 @@ export function SettingsScreen({
         </View>
 
         <Text style={[styles.versionText, { color: palette.textTertiary }]}>
-          {t('settings.version')}
+          {t('settings.version', { version: appJson.expo.version })}
         </Text>
       </ScrollView>
 

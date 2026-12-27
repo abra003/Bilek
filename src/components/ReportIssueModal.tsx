@@ -12,6 +12,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import appJson from '../../app.json';
 import { radii, spacing } from '../constants/theme';
 import { useErrorModal } from '../contexts/ErrorContext';
 import { useTheme } from '../contexts/ThemeContext';
@@ -51,7 +52,7 @@ export function ReportIssueModal({ visible, onClose }: ReportIssueModalProps) {
       const { error } = await supabase.from('bug_reports').insert({
         message: trimmed,
         platform: `${Platform.OS} (${String(Platform.Version)})`,
-        app_version: '1.2.0',
+        app_version: appJson.expo.version,
       });
 
       if (error) {

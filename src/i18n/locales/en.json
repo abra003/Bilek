@@ -308,6 +308,6 @@
     "reportIssueSuccess": "Your report has been sent. Thank you!",
     "signOutConfirm": "Do you want to sign out?",
     "guestSignOutWarning": "If you sign out of a guest account, you may not be able to return to this session. Continue?",
-    "version": "Bilek v1.2.0 · Abra"
+    "version": "Bilek v{{version}} · Abra"
   }
 }
