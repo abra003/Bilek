@@ -1,5 +1,23 @@
 # Değişiklik Günlüğü (Changelog)
 
+## [1.2.0] - 2026-12-28
+
+### Eklenenler
+- **İstek Listesi (Wishlist):** Koleksiyonum ekranı içine *Koleksiyonum | İstek Listesi* geçişi ve tek dokunuşla *"Koleksiyona Taşı"* özelliği eklendi.
+- **Koleksiyon Arama & Filtreleme:** 4 ve üzeri saat bulunan koleksiyonlarda marka, model, referans ve takma ad araması ile stil filtre çubuğu eklendi; saat kartlarında komplikasyon rozetleri gösterildi.
+- **"Bugün Ne Taksam?" Rotasyon Önericisi:** Ana ekranda en uzun süredir kutuda bekleyen veya rastgele saat öneren rotasyon yardımcısı eklendi.
+- **Koleksiyon Rozetleri (Milestones):** İstatistikler sekmesine 6 adet kazanılabilir saatçilik rozeti (*İlk Bilek Kaydı, 7/30 Günlük Seri, 30 Aktif Gün, 5+ Saat Koleksiyonu, Tam Rotasyon*) eklendi.
+- **Bakım & Pil Takibi:** Saat düzenleme ekranına son bakım/pil değişim tarihi ve periyot seçimi eklendi; zamanı yaklaşan veya geciken saatler kart üzerinde rozetle gösterildi.
+- **Satın Alma Bilgisi & Gizlenebilir Koleksiyon Değeri:** Opsiyonel alım tarihi/fiyatı/para birimi ve göz ikonuyla gizlenebilir toplam koleksiyon değeri kartı eklendi.
+- **Günlük Bilek Notu:** Bugünkü saat kayıtlarına isteğe bağlı kısa günlük notlar eklenebilir hale getirildi.
+- **Tek Tıkla Yedekleme (CSV / JSON):** Ayarlar sekmesine tüm koleksiyonu ve bilek geçmişini `.csv` veya `.json` olarak dışa aktarma özelliği eklendi.
+
+### İyileştirmeler & Düzeltmeler
+- **Tam Tema Uyumu (8 Tema):** Tüm modallar, kartlar ve **Kronik** hikâyeleri (paylaşılabilir özet kartı dahil) Ayarlar'da seçili aktif temaya tam uyumlu hale getirildi.
+- **Sadeleştirilmiş Formlar & Performans:** Saat ekleme/düzenleme formlarındaki komplikasyon ve kadran rengi bölümleri açılır-kapanır yapıldı; 52.582 saatlik arama dizini tembel (*lazy*) yüklemeye geçirildi.
+- **Tek Kayıtlı Günde Silme & Erişilebilirlik:** Ana ekranda tek saat kayıtlıyken de kaydı kaldırma desteği eklendi; butonlara erişilebilirlik etiketleri ve Android `RefreshControl` renk uyumu eklendi.
+- **Paket Güncellemeleri:** Expo SDK 58 yama sürümleri güncellendi (`expo-doctor` 20/20).
+
 ## [1.1.0] - 2026-12-25
 
 ### Eklenenler
