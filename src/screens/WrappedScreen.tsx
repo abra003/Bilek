@@ -30,7 +30,7 @@ interface WrappedScreenProps {
   watches: Watch[];
   logs: WristLog[];
   filter: StatsFilter;
-  isWeekly?: boolean;
+  wrappedMode?: 'standard' | 'weekly' | 'yearly';
   onClose: () => void;
 }
 
@@ -38,14 +38,20 @@ export function WrappedScreen({
   watches,
   logs,
   filter,
-  isWeekly = false,
+  wrappedMode = 'standard',
   onClose,
 }: WrappedScreenProps) {
   const { t } = useTranslation();
   const { showError } = useErrorModal();
   const { palette } = useTheme();
   const onAccentColor = palette.mode === 'dark' ? palette.black : palette.white;
-  const effectiveFilter: WrappedFilter = isWeekly ? 'week' : filter;
+  const isWeekly = wrappedMode === 'weekly';
+  const effectiveFilter: WrappedFilter =
+    wrappedMode === 'weekly'
+      ? 'week'
+      : wrappedMode === 'yearly'
+        ? 'prev_year'
+        : filter;
   const stats = useWrappedStats(watches, logs, effectiveFilter);
   const [slideIndex, setSlideIndex] = useState(0);
   const [sharing, setSharing] = useState(false);

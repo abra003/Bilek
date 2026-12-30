@@ -42,16 +42,14 @@ interface StatsScreenProps {
   onFilterChange: (next: StatsFilter) => void;
   onOpenWrapped: () => void;
   onOpenWeeklyWrapped: () => void;
+  onOpenYearlyWrapped: () => void;
   onRefresh: () => Promise<void>;
 }
 
 const FILTER_OPTIONS: readonly StatsFilter[] = ['month', 'year', 'all'];
 
-function isSummaryVisible(filter: StatsFilter, now: Date = new Date()): boolean {
-  if (filter === 'all') return true;
-  const day = now.getDate();
-  if (filter === 'month') return day >= 27;
-  return now.getMonth() === 11 && day >= 27;
+function isSummaryVisible(filter: StatsFilter): boolean {
+  return filter === 'all';
 }
 
 export function StatsScreen({
@@ -61,18 +59,26 @@ export function StatsScreen({
   onFilterChange,
   onOpenWrapped,
   onOpenWeeklyWrapped,
+  onOpenYearlyWrapped,
   onRefresh,
 }: StatsScreenProps) {
   const { t } = useTranslation();
   const { palette } = useTheme();
   const [refreshing, setRefreshing] = useState(false);
   const [weeklyWaitNotice, setWeeklyWaitNotice] = useState(false);
+  const [yearlyWaitNotice, setYearlyWaitNotice] = useState(false);
   const noticeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const yearlyNoticeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(
+    null
+  );
 
   useEffect(() => {
     return () => {
       if (noticeTimerRef.current) {
         clearTimeout(noticeTimerRef.current);
+      }
+      if (yearlyNoticeTimerRef.current) {
+        clearTimeout(yearlyNoticeTimerRef.current);
       }
     };
   }, []);
@@ -120,6 +126,28 @@ export function StatsScreen({
   }, [watches, scopedLogs]);
 
   const showSummaryCta = useMemo(() => isSummaryVisible(filter), [filter]);
+  const prevYear = new Date().getFullYear() - 1;
+  const hasPrevYearData = useMemo(() => {
+    const validIds = new Set(watches.map((w) => w.id));
+    const prevLogs = filterLogsByPeriod(logs, 'prev_year');
+    return prevLogs.some((l) => validIds.has(l.watch_id));
+  }, [watches, logs]);
+
+  const handlePressYearly = () => {
+    if (hasPrevYearData) {
+      void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+      onOpenYearlyWrapped();
+      return;
+    }
+    void Haptics.selectionAsync();
+    setYearlyWaitNotice(true);
+    if (yearlyNoticeTimerRef.current) {
+      clearTimeout(yearlyNoticeTimerRef.current);
+    }
+    yearlyNoticeTimerRef.current = setTimeout(() => {
+      setYearlyWaitNotice(false);
+    }, 2800);
+  };
   const hasWeeklyData = useMemo(() => {
     const validIds = new Set(watches.map((w) => w.id));
     const weekLogs = filterLogsByPeriod(logs, 'week');
@@ -277,7 +305,97 @@ export function StatsScreen({
           </View>
         ) : null}
 
-        {/* Özet CTA: Tüm Zamanlar'da her zaman, Bu Ay'da ayın 27'sinden sonra, Bu Yıl'da Aralık 27'den sonra görünür */}
+        {/* Yıllık Kronik CTA: Yalnızca Bu Yıl sekmesinde görünür (geçmiş yıl tamamlandıysa aktif) */}
+        {filter === 'year' ? (
+          <>
+            <Pressable
+              onPress={handlePressYearly}
+              style={({ pressed }) => [
+                styles.wrappedWrap,
+                {
+                  borderColor: hasPrevYearData
+                    ? palette.accentBorder
+                    : palette.border,
+                  opacity: hasPrevYearData ? 1 : 0.5,
+                },
+                pressed && styles.pressed,
+              ]}
+            >
+              <LinearGradient
+                colors={[palette.accentSoft, palette.surfaceElevated]}
+                start={{ x: 0, y: 0 }}
+                end={{ x: 1, y: 1 }}
+                style={styles.wrappedCard}
+              >
+                <View
+                  style={[
+                    styles.wrappedIconWrap,
+                    {
+                      backgroundColor: palette.accentSoft,
+                      borderColor: palette.accentBorder,
+                    },
+                  ]}
+                >
+                  <Sparkles
+                    color={
+                      hasPrevYearData ? palette.accent : palette.textSecondary
+                    }
+                    size={22}
+                    strokeWidth={2.2}
+                  />
+                </View>
+                <View style={styles.wrappedTextWrap}>
+                  <Text
+                    style={[
+                      styles.wrappedTitle,
+                      {
+                        color: hasPrevYearData
+                          ? palette.textPrimary
+                          : palette.textSecondary,
+                      },
+                    ]}
+                  >
+                    {t('stats.yearlyWrappedCta', { year: prevYear })}
+                  </Text>
+                  <Text
+                    style={[styles.wrappedSub, { color: palette.textSecondary }]}
+                  >
+                    {t('stats.yearlyWrappedCtaSub')}
+                  </Text>
+                </View>
+                <ChevronRight
+                  color={
+                    hasPrevYearData ? palette.accent : palette.textTertiary
+                  }
+                  size={20}
+                />
+              </LinearGradient>
+            </Pressable>
+
+            {yearlyWaitNotice ? (
+              <View
+                style={[
+                  styles.weeklyNoticeBox,
+                  {
+                    backgroundColor: palette.surfaceElevated,
+                    borderColor: palette.border,
+                  },
+                ]}
+              >
+                <Text
+                  style={[
+                    styles.weeklyNoticeText,
+                    { color: palette.textSecondary },
+                  ]}
+                >
+                  {t('stats.yearlyWaitNotice')}
+                </Text>
+              </View>
+            ) : null}
+          </>
+        ) : null}
+
+        {/* Özet CTA: Yalnızca Tüm Zamanlar sekmesinde görünür */}
         {showSummaryCta ? (
           <Pressable
             onPress={() => {

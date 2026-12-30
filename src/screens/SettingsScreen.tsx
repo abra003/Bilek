@@ -4,6 +4,7 @@ import {
   Bug,
   Clock,
   Download,
+  ExternalLink,
   Globe,
   LogOut,
   Palette,
@@ -14,6 +15,7 @@ import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   ActivityIndicator,
+  Linking,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -21,6 +23,7 @@ import {
   Text,
   View,
 } from 'react-native';
+import Svg, { Path } from 'react-native-svg';
 import appJson from '../../app.json';
 import { ConfirmModal } from '../components/ConfirmModal';
 import { CustomTimeModal } from '../components/CustomTimeModal';
@@ -40,6 +43,16 @@ import {
   type ReminderSettings,
 } from '../lib/notifications';
 import type { SupportedLanguage, Watch, WristLog } from '../types';
+
+const GITHUB_URL = 'https://github.com/abra003/Bilek';
+
+function GitHubLogo({ color, size = 18 }: { color: string; size?: number }) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill={color}>
+      <Path d="M12 0.297C5.37 0.297 0 5.67 0 12.297c0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61-.546-1.385-1.335-1.755-1.335-1.755-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12" />
+    </Svg>
+  );
+}
 
 const REMINDER_PRESETS: readonly { hour: number; minute: number }[] = [
   { hour: 8, minute: 0 },
@@ -501,6 +514,33 @@ export function SettingsScreen({
               <Text style={[styles.reportText, { color: palette.textPrimary }]}>
                 {t('settings.reportIssue')}
               </Text>
+            </Pressable>
+
+            <Pressable
+              onPress={() => {
+                void Haptics.selectionAsync();
+                void Linking.openURL(GITHUB_URL);
+              }}
+              accessibilityRole="link"
+              accessibilityLabel={t('settings.githubLink')}
+              style={({ pressed }) => [
+                styles.reportBtn,
+                {
+                  backgroundColor: palette.background,
+                  borderColor: palette.border,
+                },
+                pressed && styles.pressed,
+              ]}
+            >
+              <GitHubLogo color={palette.textPrimary} size={17} />
+              <Text style={[styles.reportText, { color: palette.textPrimary }]}>
+                {t('settings.githubLink')}
+              </Text>
+              <ExternalLink
+                color={palette.textTertiary}
+                size={14}
+                style={{ marginLeft: 2 }}
+              />
             </Pressable>
           </View>
         </View>

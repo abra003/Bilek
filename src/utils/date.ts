@@ -116,6 +116,9 @@ export function getPeriodLabel(
   if (filter === 'month') {
     return formatMonthYear(now, language);
   }
+  if (filter === 'prev_year') {
+    return String(now.getFullYear() - 1);
+  }
   if (filter === 'year') {
     return String(now.getFullYear());
   }
@@ -131,6 +134,9 @@ export function getFilterStartDate(
   }
   if (filter === 'month') {
     return `${now.getFullYear()}-${pad2(now.getMonth() + 1)}-01`;
+  }
+  if (filter === 'prev_year') {
+    return `${now.getFullYear() - 1}-01-01`;
   }
   if (filter === 'year') {
     return `${now.getFullYear()}-01-01`;

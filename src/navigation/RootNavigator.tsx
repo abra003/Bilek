@@ -89,7 +89,9 @@ export function RootNavigator({
   );
   const logsState = useWristLogs(userId);
   const [statsFilter, setStatsFilter] = useState<StatsFilter>('month');
-  const [wrappedWeekly, setWrappedWeekly] = useState(false);
+  const [wrappedMode, setWrappedMode] = useState<
+    'standard' | 'weekly' | 'yearly'
+  >('standard');
 
   const refreshAll = useCallback(async () => {
     await Promise.all([watchesState.refresh(), logsState.refresh()]);
@@ -338,11 +340,15 @@ export function RootNavigator({
                       filter={statsFilter}
                       onFilterChange={setStatsFilter}
                       onOpenWrapped={() => {
-                        setWrappedWeekly(false);
+                        setWrappedMode('standard');
                         stackNav.navigate('Wrapped');
                       }}
                       onOpenWeeklyWrapped={() => {
-                        setWrappedWeekly(true);
+                        setWrappedMode('weekly');
+                        stackNav.navigate('Wrapped');
+                      }}
+                      onOpenYearlyWrapped={() => {
+                        setWrappedMode('yearly');
                         stackNav.navigate('Wrapped');
                       }}
                       onRefresh={refreshAll}
@@ -394,7 +400,7 @@ export function RootNavigator({
               watches={ownedWatches}
               logs={logsState.logs}
               filter={statsFilter}
-              isWeekly={wrappedWeekly}
+              wrappedMode={wrappedMode}
               onClose={() => navigation.goBack()}
             />
           )}

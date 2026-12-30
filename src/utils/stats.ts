@@ -30,6 +30,14 @@ export function filterLogsByPeriod(
       (log) => log.logged_date >= startStr && log.logged_date <= endStr
     );
   }
+  if (filter === 'prev_year') {
+    const prevYear = now.getFullYear() - 1;
+    const startStr = `${prevYear}-01-01`;
+    const endStr = `${prevYear}-12-31`;
+    return logs.filter(
+      (log) => log.logged_date >= startStr && log.logged_date <= endStr
+    );
+  }
   const startDate = getFilterStartDate(filter, now);
   if (!startDate) return logs;
   return logs.filter((log) => log.logged_date >= startDate);

@@ -30,7 +30,7 @@ export type SupportedLanguage = 'tr' | 'en';
 
 export type StatsFilter = 'month' | 'year' | 'all';
 
-export type WrappedFilter = StatsFilter | 'week';
+export type WrappedFilter = StatsFilter | 'week' | 'prev_year';
 
 export interface Watch {
   id: string;
