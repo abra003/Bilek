@@ -5,20 +5,24 @@ import {
   ChevronLeft,
   ChevronRight,
   Info,
+  StickyNote,
   X,
 } from 'lucide-react-native';
 import React, { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
+  ActivityIndicator,
   Modal,
   Platform,
   Pressable,
   ScrollView,
   StyleSheet,
   Text,
+  TextInput,
   View,
 } from 'react-native';
-import { colors, radii, spacing } from '../constants/theme';
+import { radii, spacing } from '../constants/theme';
+import { useTheme } from '../contexts/ThemeContext';
 import { getCurrentLanguage } from '../i18n';
 import type { Watch, WristLog } from '../types';
 import { addDays, parseLocalDate, toLocalDateString } from '../utils/date';
@@ -34,6 +38,7 @@ interface BackdateLogModalProps {
   onClose: () => void;
   onLogWatchForDate: (watchId: string, loggedDate: string) => Promise<void>;
   onRemoveLog: (logId: string) => Promise<void>;
+  onUpdateLogNote?: (logId: string, note: string | null) => Promise<void>;
 }
 
 export function BackdateLogModal({
@@ -44,8 +49,10 @@ export function BackdateLogModal({
   onClose,
   onLogWatchForDate,
   onRemoveLog,
+  onUpdateLogNote,
 }: BackdateLogModalProps) {
   const { t } = useTranslation();
+  const { palette } = useTheme();
   const language = getCurrentLanguage();
   const todayStr = toLocalDateString();
   const yesterdayStr = toLocalDateString(addDays(new Date(), -1));
@@ -53,6 +60,24 @@ export function BackdateLogModal({
   const [selectedDate, setSelectedDate] = useState(yesterdayStr);
   const [busyWatchId, setBusyWatchId] = useState<string | null>(null);
   const [errorInfo, setErrorInfo] = useState<AppErrorInfo | null>(null);
+  const [editingNoteLogId, setEditingNoteLogId] = useState<string | null>(null);
+  const [noteDraft, setNoteDraft] = useState('');
+  const [savingNote, setSavingNote] = useState(false);
+
+  const handleSaveNote = async (logId: string) => {
+    if (!onUpdateLogNote || savingNote) return;
+    setSavingNote(true);
+    try {
+      await onUpdateLogNote(logId, noteDraft.trim() || null);
+      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      setEditingNoteLogId(null);
+    } catch (error) {
+      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+      setErrorInfo(parseAppError(error));
+    } finally {
+      setSavingNote(false);
+    }
+  };
 
   useEffect(() => {
     if (!visible) return;
@@ -145,24 +170,37 @@ export function BackdateLogModal({
       transparent
       onRequestClose={onClose}
     >
-      <View style={styles.backdrop}>
-        <View style={styles.sheet}>
-          <View style={styles.handle} />
+      <View style={[styles.backdrop, { backgroundColor: palette.overlay }]}>
+        <View
+          style={[
+            styles.sheet,
+            {
+              backgroundColor: palette.surface,
+              borderColor: palette.border,
+            },
+          ]}
+        >
+          <View style={[styles.handle, { backgroundColor: palette.border }]} />
 
-          <View style={styles.header}>
+          <View style={[styles.header, { borderBottomColor: palette.border }]}>
             <View style={styles.titleRow}>
-              <CalendarClock color={colors.accent} size={20} />
-              <Text style={styles.title}>{t('home.backdateTitle')}</Text>
+              <CalendarClock color={palette.accent} size={20} />
+              <Text style={[styles.title, { color: palette.textPrimary }]}>
+                {t('home.backdateTitle')}
+              </Text>
             </View>
             <Pressable
               onPress={onClose}
               hitSlop={10}
+              accessibilityRole="button"
+              accessibilityLabel={t('common.close')}
               style={({ pressed }) => [
                 styles.closeBtn,
+                { backgroundColor: palette.background },
                 pressed && styles.pressed,
               ]}
             >
-              <X color={colors.textSecondary} size={20} />
+              <X color={palette.textSecondary} size={20} />
             </Pressable>
           </View>
 
@@ -171,36 +209,60 @@ export function BackdateLogModal({
             contentContainerStyle={styles.scrollBody}
           >
             {/* Streak kuralı bilgilendirmesi */}
-            <View style={styles.infoBanner}>
-              <Info color={colors.accent} size={16} />
-              <Text style={styles.infoText}>{t('home.backdateNote')}</Text>
+            <View
+              style={[
+                styles.infoBanner,
+                {
+                  backgroundColor: palette.accentSoft,
+                  borderColor: palette.accentBorder,
+                },
+              ]}
+            >
+              <Info color={palette.accent} size={16} />
+              <Text style={[styles.infoText, { color: palette.textPrimary }]}>
+                {t('home.backdateNote')}
+              </Text>
             </View>
 
             {/* Gün ileri/geri seçici */}
-            <View style={styles.dateStepper}>
+            <View
+              style={[
+                styles.dateStepper,
+                {
+                  backgroundColor: palette.background,
+                  borderColor: palette.border,
+                },
+              ]}
+            >
               <Pressable
                 onPress={() => stepDay(-1)}
                 style={({ pressed }) => [
                   styles.stepBtn,
+                  { backgroundColor: palette.surface },
                   pressed && styles.pressed,
                 ]}
               >
-                <ChevronLeft color={colors.textPrimary} size={18} />
+                <ChevronLeft color={palette.textPrimary} size={18} />
               </Pressable>
 
-              <Text style={styles.dateLabel}>{formattedSelected}</Text>
+              <Text style={[styles.dateLabel, { color: palette.textPrimary }]}>
+                {formattedSelected}
+              </Text>
 
               <Pressable
                 onPress={() => stepDay(1)}
                 disabled={!canStepForward}
                 style={({ pressed }) => [
                   styles.stepBtn,
+                  { backgroundColor: palette.surface },
                   !canStepForward && styles.stepBtnDisabled,
                   pressed && canStepForward && styles.pressed,
                 ]}
               >
                 <ChevronRight
-                  color={canStepForward ? colors.textPrimary : colors.textTertiary}
+                  color={
+                    canStepForward ? palette.textPrimary : palette.textTertiary
+                  }
                   size={18}
                 />
               </Pressable>
@@ -221,12 +283,24 @@ export function BackdateLogModal({
                       void Haptics.selectionAsync();
                       setSelectedDate(item.date);
                     }}
-                    style={[styles.dayChip, active && styles.dayChipActive]}
+                    style={[
+                      styles.dayChip,
+                      {
+                        backgroundColor: active
+                          ? palette.accentSoft
+                          : palette.background,
+                        borderColor: active ? palette.accent : palette.border,
+                      },
+                    ]}
                   >
                     <Text
                       style={[
                         styles.dayChipText,
-                        active && styles.dayChipTextActive,
+                        {
+                          color: active
+                            ? palette.accent
+                            : palette.textSecondary,
+                        },
                       ]}
                     >
                       {item.label}
@@ -237,57 +311,196 @@ export function BackdateLogModal({
             </ScrollView>
 
             {/* Saat listesi */}
-            <Text style={styles.sectionLabel}>
+            <Text style={[styles.sectionLabel, { color: palette.textSecondary }]}>
               {t('home.backdateSelectWatch')}
             </Text>
 
             <View style={styles.watchList}>
               {watches.map((watch) => {
-                const logged = logByWatchId.has(watch.id);
+                const existingLog = logByWatchId.get(watch.id);
+                const logged = Boolean(existingLog);
+                const isEditingNote =
+                  existingLog && editingNoteLogId === existingLog.id;
+
                 return (
-                  <Pressable
-                    key={watch.id}
-                    onPress={() => void handleToggleWatch(watch)}
-                    disabled={busyWatchId === watch.id}
-                    style={({ pressed }) => [
-                      styles.watchRow,
-                      logged && styles.watchRowSelected,
-                      pressed && styles.pressed,
-                    ]}
-                  >
-                    <View style={styles.thumb}>
-                      <WatchImage
-                        uri={watch.photo_url}
-                        dialColor={watch.dial_color}
-                        placeholderSize={38}
-                      />
-                    </View>
-                    <View style={styles.watchMeta}>
-                      {watch.brand ? (
-                        <Text style={styles.watchBrand} numberOfLines={1}>
-                          {watch.brand}
-                        </Text>
-                      ) : null}
-                      <Text style={styles.watchName} numberOfLines={1}>
-                        {watch.name}
-                      </Text>
-                      {logged ? (
-                        <Text style={styles.loggedHint}>
-                          {t('home.backdateLogged')}
-                        </Text>
-                      ) : null}
-                    </View>
-                    <View
-                      style={[
-                        styles.checkCircle,
-                        logged && styles.checkCircleActive,
+                  <View key={watch.id} style={styles.watchItemWrap}>
+                    <Pressable
+                      onPress={() => void handleToggleWatch(watch)}
+                      disabled={busyWatchId === watch.id}
+                      style={({ pressed }) => [
+                        styles.watchRow,
+                        {
+                          backgroundColor: logged
+                            ? palette.accentSoft
+                            : palette.background,
+                          borderColor: logged ? palette.accent : palette.border,
+                        },
+                        pressed && styles.pressed,
                       ]}
                     >
-                      {logged ? (
-                        <Check color={colors.black} size={14} strokeWidth={3} />
-                      ) : null}
-                    </View>
-                  </Pressable>
+                      <View
+                        style={[
+                          styles.thumb,
+                          { backgroundColor: palette.surfaceElevated },
+                        ]}
+                      >
+                        <WatchImage
+                          uri={watch.photo_url}
+                          dialColor={watch.dial_color}
+                          placeholderSize={38}
+                        />
+                      </View>
+                      <View style={styles.watchMeta}>
+                        {watch.brand ? (
+                          <Text
+                            style={[styles.watchBrand, { color: palette.accent }]}
+                            numberOfLines={1}
+                          >
+                            {watch.brand}
+                          </Text>
+                        ) : null}
+                        <Text
+                          style={[
+                            styles.watchName,
+                            { color: palette.textPrimary },
+                          ]}
+                          numberOfLines={1}
+                        >
+                          {watch.name}
+                        </Text>
+                        {logged ? (
+                          <Text
+                            style={[
+                              styles.loggedHint,
+                              { color: palette.textSecondary },
+                            ]}
+                          >
+                            {t('home.backdateLogged')}
+                          </Text>
+                        ) : null}
+                      </View>
+                      <View
+                        style={[
+                          styles.checkCircle,
+                          { borderColor: palette.border },
+                          logged && {
+                            backgroundColor: palette.accent,
+                            borderColor: palette.accent,
+                          },
+                        ]}
+                      >
+                        {logged ? (
+                          <Check
+                            color={
+                              palette.mode === 'dark'
+                                ? palette.black
+                                : palette.white
+                            }
+                            size={14}
+                            strokeWidth={3}
+                          />
+                        ) : null}
+                      </View>
+                    </Pressable>
+
+                    {existingLog && (existingLog.note || onUpdateLogNote) ? (
+                      isEditingNote ? (
+                        <View style={styles.noteEditRow}>
+                          <TextInput
+                            value={noteDraft}
+                            onChangeText={setNoteDraft}
+                            placeholder={t('home.notePlaceholder')}
+                            placeholderTextColor={palette.textTertiary}
+                            autoFocus
+                            maxLength={200}
+                            returnKeyType="done"
+                            onSubmitEditing={() =>
+                              void handleSaveNote(existingLog.id)
+                            }
+                            editable={!savingNote}
+                            style={[
+                              styles.noteInput,
+                              {
+                                backgroundColor: palette.surfaceElevated,
+                                borderColor: palette.accentBorder,
+                                color: palette.textPrimary,
+                              },
+                            ]}
+                          />
+                          <Pressable
+                            onPress={() => void handleSaveNote(existingLog.id)}
+                            disabled={savingNote}
+                            style={({ pressed }) => [
+                              styles.noteSaveBtn,
+                              { backgroundColor: palette.accent },
+                              pressed && styles.pressed,
+                            ]}
+                          >
+                            {savingNote ? (
+                              <ActivityIndicator
+                                size="small"
+                                color={
+                                  palette.mode === 'dark'
+                                    ? palette.black
+                                    : palette.white
+                                }
+                              />
+                            ) : (
+                              <Check
+                                color={
+                                  palette.mode === 'dark'
+                                    ? palette.black
+                                    : palette.white
+                                }
+                                size={16}
+                                strokeWidth={2.5}
+                              />
+                            )}
+                          </Pressable>
+                        </View>
+                      ) : (
+                        <Pressable
+                          onPress={() => {
+                            if (!onUpdateLogNote) return;
+                            void Haptics.selectionAsync();
+                            setNoteDraft(existingLog.note ?? '');
+                            setEditingNoteLogId(existingLog.id);
+                          }}
+                          disabled={!onUpdateLogNote}
+                          style={({ pressed }) => [
+                            styles.notePreviewBtn,
+                            {
+                              backgroundColor: palette.surfaceElevated,
+                              borderColor: palette.border,
+                            },
+                            pressed && styles.pressed,
+                          ]}
+                        >
+                          <StickyNote
+                            color={
+                              existingLog.note
+                                ? palette.accent
+                                : palette.textTertiary
+                            }
+                            size={13}
+                          />
+                          <Text
+                            style={[
+                              styles.notePreviewText,
+                              {
+                                color: existingLog.note
+                                  ? palette.textPrimary
+                                  : palette.textTertiary,
+                              },
+                            ]}
+                            numberOfLines={2}
+                          >
+                            {existingLog.note || t('home.notePlaceholder')}
+                          </Text>
+                        </Pressable>
+                      )
+                    ) : null}
+                  </View>
                 );
               })}
             </View>
@@ -306,22 +519,57 @@ export function BackdateLogModal({
 const styles = StyleSheet.create({
   backdrop: {
     flex: 1,
-    backgroundColor: colors.overlay,
     justifyContent: 'flex-end',
   },
+  watchItemWrap: {
+    gap: 6,
+  },
+  notePreviewBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 7,
+    paddingHorizontal: spacing.md,
+    paddingVertical: 8,
+    borderRadius: radii.md,
+    borderWidth: 1,
+    marginLeft: spacing.sm,
+  },
+  notePreviewText: {
+    flex: 1,
+    fontSize: 12,
+    lineHeight: 16,
+  },
+  noteEditRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+    marginLeft: spacing.sm,
+  },
+  noteInput: {
+    flex: 1,
+    height: 38,
+    borderRadius: radii.md,
+    borderWidth: 1,
+    paddingHorizontal: spacing.md,
+    fontSize: 13,
+  },
+  noteSaveBtn: {
+    width: 38,
+    height: 38,
+    borderRadius: radii.md,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   sheet: {
-    backgroundColor: colors.surface,
     borderTopLeftRadius: radii.xxl,
     borderTopRightRadius: radii.xxl,
     borderTopWidth: 1,
-    borderColor: colors.border,
     maxHeight: '88%',
   },
   handle: {
     width: 38,
     height: 4,
     borderRadius: 2,
-    backgroundColor: 'rgba(255,255,255,0.2)',
     alignSelf: 'center',
     marginTop: spacing.sm,
   },
@@ -332,7 +580,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.xl,
     paddingVertical: spacing.md,
     borderBottomWidth: 1,
-    borderBottomColor: colors.border,
   },
   titleRow: {
     flexDirection: 'row',
@@ -342,13 +589,11 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 18,
     fontWeight: '700',
-    color: colors.textPrimary,
   },
   closeBtn: {
     width: 34,
     height: 34,
     borderRadius: 17,
-    backgroundColor: colors.background,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -362,9 +607,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm,
-    backgroundColor: colors.accentSoft,
     borderWidth: 1,
-    borderColor: colors.accentBorder,
     borderRadius: radii.md,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
@@ -373,16 +616,13 @@ const styles = StyleSheet.create({
     flex: 1,
     fontSize: 12,
     lineHeight: 17,
-    color: colors.textPrimary,
   },
   dateStepper: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    backgroundColor: colors.background,
     borderRadius: radii.md,
     borderWidth: 1,
-    borderColor: colors.border,
     paddingHorizontal: spacing.sm,
     paddingVertical: spacing.sm,
   },
@@ -390,7 +630,6 @@ const styles = StyleSheet.create({
     width: 36,
     height: 36,
     borderRadius: 10,
-    backgroundColor: colors.surface,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -400,7 +639,6 @@ const styles = StyleSheet.create({
   dateLabel: {
     fontSize: 14,
     fontWeight: '700',
-    color: colors.textPrimary,
     textTransform: 'capitalize',
   },
   chipRow: {
@@ -411,26 +649,15 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.md,
     paddingVertical: 8,
     borderRadius: radii.pill,
-    backgroundColor: colors.background,
     borderWidth: 1,
-    borderColor: colors.border,
-  },
-  dayChipActive: {
-    backgroundColor: colors.accentSoft,
-    borderColor: colors.accent,
   },
   dayChipText: {
     fontSize: 12,
     fontWeight: '600',
-    color: colors.textSecondary,
-  },
-  dayChipTextActive: {
-    color: colors.accent,
   },
   sectionLabel: {
     fontSize: 12,
     fontWeight: '600',
-    color: colors.textSecondary,
     letterSpacing: 0.4,
     marginTop: spacing.xs,
   },
@@ -441,22 +668,15 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.md,
-    backgroundColor: colors.background,
     borderRadius: radii.md,
     borderWidth: 1,
-    borderColor: colors.border,
     padding: spacing.md,
-  },
-  watchRowSelected: {
-    borderColor: colors.accent,
-    backgroundColor: '#1E1B13',
   },
   thumb: {
     width: 46,
     height: 46,
     borderRadius: 12,
     overflow: 'hidden',
-    backgroundColor: '#121216',
   },
   watchMeta: {
     flex: 1,
@@ -465,16 +685,13 @@ const styles = StyleSheet.create({
   watchBrand: {
     fontSize: 11,
     fontWeight: '700',
-    color: colors.accent,
   },
   watchName: {
     fontSize: 14,
     fontWeight: '600',
-    color: colors.textPrimary,
   },
   loggedHint: {
     fontSize: 11,
-    color: colors.textSecondary,
     marginTop: 2,
   },
   checkCircle: {
@@ -482,13 +699,8 @@ const styles = StyleSheet.create({
     height: 24,
     borderRadius: 12,
     borderWidth: 1.5,
-    borderColor: colors.border,
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  checkCircleActive: {
-    backgroundColor: colors.accent,
-    borderColor: colors.accent,
   },
   pressed: {
     opacity: 0.84,

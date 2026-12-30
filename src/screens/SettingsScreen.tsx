@@ -515,35 +515,38 @@ export function SettingsScreen({
                 {t('settings.reportIssue')}
               </Text>
             </Pressable>
-
-            <Pressable
-              onPress={() => {
-                void Haptics.selectionAsync();
-                void Linking.openURL(GITHUB_URL);
-              }}
-              accessibilityRole="link"
-              accessibilityLabel={t('settings.githubLink')}
-              style={({ pressed }) => [
-                styles.reportBtn,
-                {
-                  backgroundColor: palette.background,
-                  borderColor: palette.border,
-                },
-                pressed && styles.pressed,
-              ]}
-            >
-              <GitHubLogo color={palette.textPrimary} size={17} />
-              <Text style={[styles.reportText, { color: palette.textPrimary }]}>
-                {t('settings.githubLink')}
-              </Text>
-              <ExternalLink
-                color={palette.textTertiary}
-                size={14}
-                style={{ marginLeft: 2 }}
-              />
-            </Pressable>
           </View>
         </View>
+
+        {/* GitHub Bağlantısı (Hesap bölümünden ayrı) */}
+        <Pressable
+          onPress={() => {
+            void Haptics.selectionAsync();
+            void Linking.openURL(GITHUB_URL);
+          }}
+          accessibilityRole="link"
+          accessibilityLabel={t('settings.githubLink')}
+          style={({ pressed }) => [
+            styles.reportBtn,
+            {
+              backgroundColor: palette.surface,
+              borderColor: palette.border,
+              borderRadius: radii.xl,
+              paddingVertical: 15,
+            },
+            pressed && styles.pressed,
+          ]}
+        >
+          <GitHubLogo color={palette.textPrimary} size={18} />
+          <Text style={[styles.reportText, { color: palette.textPrimary }]}>
+            {t('settings.githubLink')}
+          </Text>
+          <ExternalLink
+            color={palette.textTertiary}
+            size={14}
+            style={{ marginLeft: 2 }}
+          />
+        </Pressable>
 
         <Text style={[styles.versionText, { color: palette.textTertiary }]}>
           {t('settings.version', { version: appJson.expo.version })}

@@ -126,7 +126,10 @@
     "suggestNeverWorn": "Never worn yet",
     "suggestRandom": "Random Pick",
     "suggestWearThis": "Wear This",
-    "suggestShuffle": "Another"
+    "suggestShuffle": "Another",
+    "pulseStreak": "{{count}}d Streak",
+    "pulseWeek": "Week {{count}}/7",
+    "pulseBox": "{{count}} Watches"
   },
   "collection": {
     "title": "Collection",
@@ -155,6 +158,12 @@
     "purchaseDateLabel": "Purchase Date (YYYY-MM-DD)",
     "purchasePriceLabel": "Purchase Price",
     "purchaseCurrencyLabel": "Currency",
+    "detailEdit": "Edit",
+    "detailTotalWears": "Total Wears",
+    "detailLastWorn": "Last Worn",
+    "detailNeverWorn": "Never worn yet",
+    "detailTimeline": "Timeline",
+    "detailEmptyTimeline": "No wrist logs for this watch yet.",
     "emptyTitle": "No watches yet",
     "emptyBody": "Pick from popular models or add your own watch manually.",
     "deleteTitle": "Delete watch",

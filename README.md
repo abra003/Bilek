@@ -12,9 +12,10 @@
 
 ## Özellikler
 
-- **Tek Dokunuşla Bilek Kaydı & Rotasyon:** Bugün bileğinizde hangi saatin olduğunu anında kaydedin, ikinci bir saat ekleyin, günlük bilek notu yazın, *"Bugün Ne Taksam?"* önericisini kullanın veya geçmiş günlere geriye dönük kayıt girin.
-- **Geniş Yerel Saat Kataloğu & Akıllı Arama:** 468 markadan **52.582** saat ve referans numarasını (753 resmi Casio MTP referansı dahil) çevrimdışı arayın. Tire, boşluk, nokta ve aksan farklarını otomatik tolere eden çoklu kelime destekli akıllı arama.
+- **Tek Dokunuşla Bilek Kaydı & Rotasyon:** Bugün bileğinizde hangi saatin olduğunu anında kaydedin, ikinci bir saat ekleyin, günlük/geçmiş bilek notu yazın, *"Bugün Ne Taksam?"* önericisini kullanın, günün seri/hafta özetini ve bakım uyarılarını tek bakışta görün.
+- **Geniş Yerel Saat Kataloğu & Akıllı Arama:** **56.954** tekil saat ve referans numarasını (5.461 Casio ve 5.778 Seiko dahil) çevrimdışı arayın. Tire, boşluk, nokta ve aksan farklarını otomatik tolere eden çoklu kelime destekli akıllı arama.
 - **Detaylı Saat Yönetimi & İstek Listesi:**
+  - Saat detay penceresi & kişisel zaman çizelgesi (*Watch Detail & Timeline*)
   - *Koleksiyonum / İstek Listesi* ayrımı ve tek dokunuşla *"Koleksiyona Taşı"*
   - Koleksiyon içi arama, stil filtresi ve gizlenebilir toplam koleksiyon değeri
   - Bakım / pil değişim takibi ve yaklaşan/geciken bakım uyarı rozetleri
@@ -24,7 +25,7 @@
   - Takma ad, referans numarası, kamera/galeriden sıkıştırılmış çoklu fotoğraf yükleme (saat başına en fazla 3 fotoğraf) ve varsayılan kapak fotoğrafı seçimi
 - **İstatistikler & Kronik (Wrapped):**
   - Seri (*streak*) takibi, yılın bilek ısı haritası (*heatmap*), en çok ve en az takılan saatler, **Koleksiyon Rozetleri**
-  - **Haftalık Kronik:** Pazar günleri o haftanın, hafta içi ise tamamlanan son haftanın tarih aralıklı paylaşılabilir özet kartı
+  - **Haftalık & Yıllık Kronik:** Pazar günleri haftalık özet kartı; yeni yılda geçmiş yılın 6 slaytlık **Yıllık Kronik** hikâyesi
   - Ay sonu ve yıl sonunda açılan 7 saniyelik otomatik hikâye geçişli, temaya uyumlu **Kronik** özeti ve paylaşılabilir özet kartı
 - **8 Saat Kadranı Teması:** OLED Koyu, Zümrüt, Gece Mavisi, Espresso, Buz Mavisi, Taktik, Vintage Krem ve Açık tema seçenekleri.
 - **Günlük Hatırlatıcılar & Yedekleme:** Hazır veya özel saat seçimi ile yerel bildirim desteği; tek tıkla **CSV / JSON** veri dışa aktarma.

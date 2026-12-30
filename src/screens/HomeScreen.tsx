@@ -2,16 +2,19 @@ import * as Haptics from 'expo-haptics';
 import {
   Bell,
   BellOff,
+  Calendar,
   CalendarClock,
   Check,
   CheckCircle2,
   Dices,
+  Flame,
   Plus,
   RefreshCw,
   Shuffle,
   StickyNote,
   Trash2,
   Watch as WatchIcon,
+  Wrench,
 } from 'lucide-react-native';
 import React, { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -40,7 +43,7 @@ import {
   type ReminderSettings,
 } from '../lib/notifications';
 import type { Watch, WatchInput, WristLog } from '../types';
-import { parseLocalDate, toLocalDateString } from '../utils/date';
+import { addDays, computeStreaks, parseLocalDate, toLocalDateString } from '../utils/date';
 
 interface HomeScreenProps {
   watches: Watch[];
@@ -174,6 +177,56 @@ export function HomeScreen({
   const hasLoggedToday = todayLogs.length > 0;
   const showPickerGrid =
     watches.length > 0 && (!hasLoggedToday || selectionMode.type !== 'none');
+
+  const { currentStreak, weekActiveDays } = useMemo(() => {
+    const validIds = new Set(watches.map((w) => w.id));
+    const valid = logs.filter((l) => validIds.has(l.watch_id));
+    const streakDates = [
+      ...new Set(
+        valid.filter((l) => !l.is_backdated).map((l) => l.logged_date)
+      ),
+    ];
+    const now = new Date();
+    const day = now.getDay();
+    const diffToMonday = day === 0 ? 6 : day - 1;
+    const mondayStr = toLocalDateString(addDays(now, -diffToMonday));
+    const todayStr = toLocalDateString(now);
+    const weekDates = new Set(
+      valid
+        .filter((l) => l.logged_date >= mondayStr && l.logged_date <= todayStr)
+        .map((l) => l.logged_date)
+    );
+    const streaks = computeStreaks(streakDates, todayStr);
+    return {
+      currentStreak: streaks.currentStreak,
+      weekActiveDays: weekDates.size,
+    };
+  }, [watches, logs]);
+
+  const serviceAlerts = useMemo(() => {
+    const todayStr = toLocalDateString();
+    const todayMs = parseLocalDate(todayStr).getTime();
+    const alerts: { watch: Watch; overdue: boolean }[] = [];
+    for (const w of watches) {
+      if (
+        !w.last_service_date ||
+        !/^\d{4}-\d{2}-\d{2}$/.test(w.last_service_date) ||
+        !w.service_interval_months ||
+        w.service_interval_months <= 0
+      ) {
+        continue;
+      }
+      const due = parseLocalDate(w.last_service_date);
+      due.setMonth(due.getMonth() + w.service_interval_months);
+      const diffDays = Math.round((due.getTime() - todayMs) / 86_400_000);
+      if (diffDays < 0) {
+        alerts.push({ watch: w, overdue: true });
+      } else if (diffDays <= 30) {
+        alerts.push({ watch: w, overdue: false });
+      }
+    }
+    return alerts;
+  }, [watches]);
 
   const pickerWatches = useMemo(
     () =>
@@ -330,6 +383,81 @@ export function HomeScreen({
               numberOfLines={1}
             >
               {toastText}
+            </Text>
+          </View>
+        ) : null}
+
+        {/* Günün Özeti Şeridi (Seri • Bu Hafta • Koleksiyon) */}
+        {watches.length > 0 ? (
+          <View
+            style={[
+              styles.pulseStrip,
+              {
+                backgroundColor: palette.surface,
+                borderColor: palette.border,
+              },
+            ]}
+          >
+            <View style={styles.pulseItem}>
+              <Flame color={palette.accent} size={14} strokeWidth={2.2} />
+              <Text style={[styles.pulseText, { color: palette.textPrimary }]}>
+                {t('home.pulseStreak', { count: currentStreak })}
+              </Text>
+            </View>
+            <View
+              style={[styles.pulseDivider, { backgroundColor: palette.border }]}
+            />
+            <View style={styles.pulseItem}>
+              <Calendar color={palette.accent} size={14} strokeWidth={2.1} />
+              <Text style={[styles.pulseText, { color: palette.textPrimary }]}>
+                {t('home.pulseWeek', { count: weekActiveDays })}
+              </Text>
+            </View>
+            <View
+              style={[styles.pulseDivider, { backgroundColor: palette.border }]}
+            />
+            <View style={styles.pulseItem}>
+              <WatchIcon color={palette.accent} size={14} strokeWidth={2.1} />
+              <Text style={[styles.pulseText, { color: palette.textPrimary }]}>
+                {t('home.pulseBox', { count: watches.length })}
+              </Text>
+            </View>
+          </View>
+        ) : null}
+
+        {/* Yaklaşan / Geciken Bakım Şeridi (Yalnızca zamanı gelen saat varsa) */}
+        {serviceAlerts.length > 0 ? (
+          <View
+            style={[
+              styles.serviceStrip,
+              {
+                backgroundColor: serviceAlerts.some((a) => a.overdue)
+                  ? palette.dangerSoft
+                  : palette.accentSoft,
+                borderColor: serviceAlerts.some((a) => a.overdue)
+                  ? palette.danger
+                  : palette.accentBorder,
+              },
+            ]}
+          >
+            <Wrench
+              color={
+                serviceAlerts.some((a) => a.overdue)
+                  ? palette.danger
+                  : palette.accent
+              }
+              size={14}
+              strokeWidth={2.2}
+            />
+            <Text
+              style={[styles.serviceStripText, { color: palette.textPrimary }]}
+              numberOfLines={1}
+            >
+              {`${serviceAlerts[0].watch.name} · ${
+                serviceAlerts[0].overdue
+                  ? t('collection.serviceOverdue')
+                  : t('collection.serviceDueSoon')
+              }${serviceAlerts.length > 1 ? ` (+${serviceAlerts.length - 1})` : ''}`}
             </Text>
           </View>
         ) : null}
@@ -895,6 +1023,7 @@ export function HomeScreen({
         watches={watches}
         logs={logs}
         onClose={() => setBackdateModalVisible(false)}
+        onUpdateLogNote={onUpdateLogNote}
         onLogWatchForDate={async (watchId, loggedDate) => {
           await onLogWatch(watchId, loggedDate);
         }}
@@ -1280,6 +1409,45 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   suggestShuffleText: {
+    fontSize: 12,
+    fontWeight: '600',
+  },
+  pulseStrip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderRadius: radii.md,
+    borderWidth: 1,
+    paddingVertical: 10,
+    paddingHorizontal: spacing.sm,
+    marginBottom: spacing.md,
+  },
+  pulseItem: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 5,
+  },
+  pulseText: {
+    fontSize: 12,
+    fontWeight: '600',
+  },
+  pulseDivider: {
+    width: 1,
+    height: 16,
+  },
+  serviceStrip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    borderRadius: radii.md,
+    borderWidth: 1,
+    paddingHorizontal: spacing.md,
+    paddingVertical: 9,
+    marginBottom: spacing.md,
+  },
+  serviceStripText: {
+    flex: 1,
     fontSize: 12,
     fontWeight: '600',
   },

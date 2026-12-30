@@ -23,14 +23,22 @@ import { AddWatchModal } from '../components/AddWatchModal';
 import { ConfirmModal } from '../components/ConfirmModal';
 import { EditWatchModal } from '../components/EditWatchModal';
 import { WatchCard } from '../components/WatchCard';
+import { WatchDetailModal } from '../components/WatchDetailModal';
 import { colors, radii, spacing } from '../constants/theme';
 import { STYLE_TAGS, STYLE_TAG_I18N_KEY } from '../constants/watches';
 import { useErrorModal } from '../contexts/ErrorContext';
 import { useTheme } from '../contexts/ThemeContext';
-import type { StyleTag, Watch, WatchInput, WatchUpdateInput } from '../types';
+import type {
+  StyleTag,
+  Watch,
+  WatchInput,
+  WatchUpdateInput,
+  WristLog,
+} from '../types';
 
 interface CollectionScreenProps {
   watches: Watch[];
+  logs: WristLog[];
   loading: boolean;
   onRefresh: () => Promise<void>;
   onAddWatch: (input: WatchInput) => Promise<void>;
@@ -41,6 +49,7 @@ interface CollectionScreenProps {
 
 export function CollectionScreen({
   watches,
+  logs,
   loading,
   onRefresh,
   onAddWatch,
@@ -55,6 +64,7 @@ export function CollectionScreen({
     'collection'
   );
   const [modalVisible, setModalVisible] = useState(false);
+  const [viewingWatch, setViewingWatch] = useState<Watch | null>(null);
   const [editingWatch, setEditingWatch] = useState<Watch | null>(null);
   const [deletingWatch, setDeletingWatch] = useState<Watch | null>(null);
   const [refreshing, setRefreshing] = useState(false);
@@ -503,7 +513,7 @@ export function CollectionScreen({
                     watch={watch}
                     onPress={() => {
                       void Haptics.selectionAsync();
-                      setEditingWatch(watch);
+                      setViewingWatch(watch);
                     }}
                     onDelete={() => confirmDelete(watch)}
                     onLongPress={() => confirmDelete(watch)}
@@ -527,6 +537,16 @@ export function CollectionScreen({
         onSave={(input) =>
           onAddWatch({ ...input, is_wishlist: activeTab === 'wishlist' })
         }
+      />
+
+      <WatchDetailModal
+        watch={viewingWatch}
+        logs={logs}
+        onClose={() => setViewingWatch(null)}
+        onEdit={(targetWatch) => {
+          setViewingWatch(null);
+          setEditingWatch(targetWatch);
+        }}
       />
 
       <EditWatchModal

@@ -2,7 +2,7 @@ import * as Haptics from 'expo-haptics';
 import React, { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { colors, radii, spacing } from '../constants/theme';
+import { radii, spacing } from '../constants/theme';
 import { useTheme } from '../contexts/ThemeContext';
 import type { HeatmapDay } from '../types';
 
@@ -26,12 +26,12 @@ export function HeatmapCalendar({ days }: HeatmapCalendarProps) {
 
   const getCellStyle = (day: HeatmapDay) => {
     if (day.count <= 0) {
-      return { backgroundColor: '#232329' };
+      return { backgroundColor: palette.surfaceElevated };
     }
     if (day.count === 1) {
-      return { backgroundColor: 'rgba(212, 175, 55, 0.52)' };
+      return { backgroundColor: palette.accentSoft, borderWidth: 1, borderColor: palette.accentBorder };
     }
-    return { backgroundColor: colors.accent };
+    return { backgroundColor: palette.accent };
   };
 
   return (
@@ -46,18 +46,31 @@ export function HeatmapCalendar({ days }: HeatmapCalendarProps) {
           {t('stats.heatmapTitle')}
         </Text>
         <View style={styles.legend}>
-          <Text style={styles.legendText}>{t('stats.heatmapLess')}</Text>
-          <View style={[styles.legendDot, { backgroundColor: '#232329' }]} />
+          <Text style={[styles.legendText, { color: palette.textSecondary }]}>
+            {t('stats.heatmapLess')}
+          </Text>
           <View
             style={[
               styles.legendDot,
-              { backgroundColor: 'rgba(212, 175, 55, 0.52)' },
+              { backgroundColor: palette.surfaceElevated },
             ]}
           />
           <View
-            style={[styles.legendDot, { backgroundColor: colors.accent }]}
+            style={[
+              styles.legendDot,
+              {
+                backgroundColor: palette.accentSoft,
+                borderWidth: 1,
+                borderColor: palette.accentBorder,
+              },
+            ]}
           />
-          <Text style={styles.legendText}>{t('stats.heatmapMore')}</Text>
+          <View
+            style={[styles.legendDot, { backgroundColor: palette.accent }]}
+          />
+          <Text style={[styles.legendText, { color: palette.textSecondary }]}>
+            {t('stats.heatmapMore')}
+          </Text>
         </View>
       </View>
 
@@ -78,7 +91,10 @@ export function HeatmapCalendar({ days }: HeatmapCalendarProps) {
                   style={[
                     styles.cell,
                     getCellStyle(day),
-                    active && styles.cellSelected,
+                    active && {
+                      borderWidth: 1.5,
+                      borderColor: palette.textPrimary,
+                    },
                   ]}
                 />
               );
@@ -88,18 +104,23 @@ export function HeatmapCalendar({ days }: HeatmapCalendarProps) {
       </View>
 
       {selectedDay ? (
-        <View style={styles.tooltip}>
-          <Text style={styles.tooltipDate}>{selectedDay.date}</Text>
+        <View style={[styles.tooltip, { borderTopColor: palette.border }]}>
+          <Text style={[styles.tooltipDate, { color: palette.textSecondary }]}>
+            {selectedDay.date}
+          </Text>
           <View style={styles.tooltipRight}>
             {selectedDay.primaryColor ? (
               <View
                 style={[
                   styles.colorDot,
-                  { backgroundColor: selectedDay.primaryColor },
+                  {
+                    backgroundColor: selectedDay.primaryColor,
+                    borderColor: palette.border,
+                  },
                 ]}
               />
             ) : null}
-            <Text style={styles.tooltipCount}>
+            <Text style={[styles.tooltipCount, { color: palette.accent }]}>
               {selectedDay.count} {t('common.times')}
             </Text>
           </View>
@@ -111,10 +132,8 @@ export function HeatmapCalendar({ days }: HeatmapCalendarProps) {
 
 const styles = StyleSheet.create({
   container: {
-    backgroundColor: colors.surface,
     borderRadius: radii.xl,
     borderWidth: 1,
-    borderColor: colors.border,
     padding: spacing.lg,
   },
   headerRow: {
@@ -126,7 +145,6 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 15,
     fontWeight: '700',
-    color: colors.textPrimary,
   },
   legend: {
     flexDirection: 'row',
@@ -140,7 +158,6 @@ const styles = StyleSheet.create({
   },
   legendText: {
     fontSize: 11,
-    color: colors.textSecondary,
   },
   grid: {
     flexDirection: 'row',
@@ -155,15 +172,10 @@ const styles = StyleSheet.create({
     aspectRatio: 1,
     borderRadius: 4,
   },
-  cellSelected: {
-    borderWidth: 1.5,
-    borderColor: colors.textPrimary,
-  },
   tooltip: {
     marginTop: spacing.md,
     paddingTop: spacing.sm,
     borderTopWidth: 1,
-    borderTopColor: colors.border,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
@@ -171,7 +183,6 @@ const styles = StyleSheet.create({
   tooltipDate: {
     fontSize: 12,
     fontWeight: '600',
-    color: colors.textSecondary,
   },
   tooltipRight: {
     flexDirection: 'row',
@@ -183,11 +194,9 @@ const styles = StyleSheet.create({
     height: 9,
     borderRadius: 4.5,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.2)',
   },
   tooltipCount: {
     fontSize: 12,
     fontWeight: '700',
-    color: colors.accent,
   },
 });

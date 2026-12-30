@@ -1,5 +1,19 @@
 # Değişiklik Günlüğü (Changelog)
 
+## [1.3.0] - 2026-12-31
+
+### Eklenenler
+- **Saat Detay & Zaman Çizelgesi:** Koleksiyonda bir saate tıklandığında o saatin fotoğraf galerisi, toplam/son takılma istatistikleri, bakım/alım bilgileri ve notlu zaman çizelgesini gösteren detay penceresi eklendi (`WatchDetailModal`).
+- **Yıllık Kronik:** *Bu Yıl* sekmesine yeni yıla girildiğinde geçmiş yılın 6 slaytlık kapsamlı hikâyesini gösteren **Yıllık Kronik** eklendi; *Özetimi Gör (Kronik)* yalnızca *Tüm Zamanlar* sekmesine alındı.
+- **Bugün Sekmesi Özet & Bakım Şeritleri:** Ana ekrana tek satırlık *Günün Özeti* (seri, haftalık gün, saat sayısı) ve zamanı gelen saatler için *Bakım Hatırlatma* şeridi eklendi.
+- **Geçmiş Gün Notları:** *Geçmiş Güne Ekle* penceresinde geçmiş günlere ait notları görüntüleme ve düzenleme desteği eklendi.
+- **Genişletilmiş Casio Kataloğu:** Casio'nun resmi bölgesel dizinlerinden 4.372 yeni model (G-Shock, Edifice, Vintage, Pro Trek, Baby-G, Oceanus vb.) eklenerek toplam katalog **56.954 tekil saate** çıkarıldı.
+- **Ayarlar'da GitHub Bağlantısı:** Ayarlar sekmesine Hesap kartından bağımsız **GitHub'da Bilek'i Görüntüle** bağlantısı eklendi.
+
+### İyileştirmeler & Düzeltmeler
+- **Tam Tema & Tasarım Cilası:** `BackdateLogModal` ve `HeatmapCalendar` bileşenleri 8 temaya uyumlu hale getirildi; `PRODUCT.md` ve `DESIGN.md` dokümantasyonu oluşturuldu.
+- **Türkçe Metin Düzeltmesi:** Yedekleme açıklamasındaki *Bilek* yazımı düzeltildi.
+
 ## [1.2.0] - 2026-12-28
 
 ### Eklenenler

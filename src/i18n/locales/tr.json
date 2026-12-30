@@ -126,7 +126,10 @@
     "suggestNeverWorn": "Henüz hiç takılmadı",
     "suggestRandom": "Rastgele Öneri",
     "suggestWearThis": "Bunu Tak",
-    "suggestShuffle": "Başka Öner"
+    "suggestShuffle": "Başka Öner",
+    "pulseStreak": "{{count}} Gün Seri",
+    "pulseWeek": "Bu Hafta {{count}}/7",
+    "pulseBox": "{{count}} Saat"
   },
   "collection": {
     "title": "Koleksiyonum",
@@ -155,6 +158,12 @@
     "purchaseDateLabel": "Alım Tarihi (YYYY-AA-GG)",
     "purchasePriceLabel": "Alım Fiyatı",
     "purchaseCurrencyLabel": "Para Birimi",
+    "detailEdit": "Düzenle",
+    "detailTotalWears": "Toplam Takılma",
+    "detailLastWorn": "Son Takılma",
+    "detailNeverWorn": "Henüz takılmadı",
+    "detailTimeline": "Zaman Çizelgesi",
+    "detailEmptyTimeline": "Bu saat için henüz bilek kaydı yok.",
     "emptyTitle": "Henüz saat eklemedin",
     "emptyBody": "Popüler modellerden hızlıca seçebilir veya kendi saatini manuel ekleyebilirsin.",
     "deleteTitle": "Saati sil",

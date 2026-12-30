@@ -309,6 +309,7 @@ export function RootNavigator({
                   >
                     <CollectionScreen
                       watches={watchesState.watches}
+                      logs={logsState.logs}
                       loading={watchesState.loading}
                       onRefresh={watchesState.refresh}
                       onAddWatch={handleAddWatch}
